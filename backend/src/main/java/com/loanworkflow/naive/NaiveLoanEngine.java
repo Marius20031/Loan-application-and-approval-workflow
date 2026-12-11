@@ -33,6 +33,18 @@ public class NaiveLoanEngine implements LoanEngine {
     static int emailsSent = 0;
     static int smsSent = 0;
 
+    /** For the measurements only: empties the shared store and the counters. */
+    public static void resetForMeasurement() {
+        LOANS.clear();
+        emailsSent = 0;
+        smsSent = 0;
+    }
+
+    /** For the measurements only: how many notifications were counted. */
+    public static int notificationsCounted() {
+        return emailsSent;
+    }
+
     static class Loan {
         String applicant;
         BigDecimal amount;
