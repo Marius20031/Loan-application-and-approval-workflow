@@ -98,8 +98,9 @@ Settings: 5 runs per number, 10000 loans, 100000 for the large run, 16 threads f
     1     4 lines  score
     1     3 lines  approve
     1     3 lines  disburse
+    1     3 lines  hold
     1     3 lines  schedule
-  total 10, max 1, avg 1.0, methods 10
+  total 11, max 1, avg 1.0, methods 11
 /Users/mciochina/Desktop/master-measure/backend/src/main/java/com/loanworkflow/loan/LoanResponse.java
     1     2 lines  LoanResponse
   total 1, max 1, avg 1.0, methods 1
@@ -113,13 +114,14 @@ Settings: 5 runs per number, 10000 loans, 100000 for the large run, 16 threads f
     2     7 lines  score
     3     9 lines  approve
     1     4 lines  disburse
+    1     3 lines  hold
     4     7 lines  repaymentSchedule
-  total 16, max 4, avg 1.6, methods 10
+  total 17, max 4, avg 1.5, methods 11
 /Users/mciochina/Desktop/master-measure/backend/src/main/java/com/loanworkflow/loan/LoanStatus.java
-    8    11 lines  allowedNext
+    9    12 lines  allowedNext
     1     3 lines  canMoveTo
     1     3 lines  isTerminal
-  total 10, max 8, avg 3.3, methods 3
+  total 11, max 9, avg 3.7, methods 3
 /Users/mciochina/Desktop/master-measure/backend/src/main/java/com/loanworkflow/loan/PatternsLoanEngine.java
     1     3 lines  PatternsLoanEngine
     5     8 lines  create
@@ -128,11 +130,12 @@ Settings: 5 runs per number, 10000 loans, 100000 for the large run, 16 threads f
     1     6 lines  score
     3     8 lines  approve
     1     5 lines  disburse
+    1     5 lines  hold
     3     6 lines  schedule
-    4     7 lines  strategyFor
+    5     8 lines  strategyFor
     1     4 lines  find
     1     3 lines  toResponse
-  total 22, max 5, avg 2.0, methods 11
+  total 24, max 5, avg 2.0, methods 12
 /Users/mciochina/Desktop/master-measure/backend/src/main/java/com/loanworkflow/loan/ScoreResponse.java
     1     2 lines  ScoreResponse
   total 1, max 1, avg 1.0, methods 1
@@ -145,14 +148,15 @@ Settings: 5 runs per number, 10000 loans, 100000 for the large run, 16 threads f
     5    11 lines  create
     1     3 lines  get
     2    11 lines  checkDocuments
-   15    47 lines  score
+   16    50 lines  score
     8    23 lines  approve
     2    11 lines  disburse
-   13    45 lines  schedule
+    2    11 lines  hold
+   18    53 lines  schedule
     1     4 lines  notifyAll
     2     7 lines  find
     2     4 lines  response
-  total 53, max 15, avg 4.4, methods 12
+  total 61, max 18, avg 4.7, methods 13
 /Users/mciochina/Desktop/master-measure/backend/src/main/java/com/loanworkflow/persistence/entity/ApprovalRecordEntity.java
     1     2 lines  ApprovalRecordEntity
     1     5 lines  ApprovalRecordEntity
@@ -263,6 +267,9 @@ Settings: 5 runs per number, 10000 loans, 100000 for the large run, 16 threads f
     3    18 lines  schedule
     2     9 lines  payment
   total 5, max 3, avg 2.5, methods 2
+/Users/mciochina/Desktop/master-measure/backend/src/main/java/com/loanworkflow/repayment/BulletStrategy.java
+    4    13 lines  schedule
+  total 4, max 4, avg 4.0, methods 1
 /Users/mciochina/Desktop/master-measure/backend/src/main/java/com/loanworkflow/repayment/FixedPrincipalStrategy.java
     3    14 lines  schedule
   total 3, max 3, avg 3.0, methods 1
@@ -273,9 +280,9 @@ Settings: 5 runs per number, 10000 loans, 100000 for the large run, 16 threads f
     7    14 lines  CreditProfile
   total 7, max 7, avg 7.0, methods 1
 /Users/mciochina/Desktop/master-measure/backend/src/main/java/com/loanworkflow/scoring/RuleBasedScoringStrategy.java
-    3    18 lines  score
+    4    21 lines  score
     3     9 lines  riskFor
-  total 6, max 3, avg 3.0, methods 2
+  total 7, max 4, avg 3.5, methods 2
 /Users/mciochina/Desktop/master-measure/backend/src/main/java/com/loanworkflow/scoring/ScoreResult.java
     1     2 lines  ScoreResult
   total 1, max 1, avg 1.0, methods 1
@@ -285,12 +292,14 @@ Settings: 5 runs per number, 10000 loans, 100000 for the large run, 16 threads f
 
 | Group | Files | Lines | Lines of code | Largest file (lines of code) |
 |---|---|---|---|---|
-| patterns | 33 | 953 | 690 | PatternsLoanEngine.java (88) |
-| naive | 1 | 240 | 217 | NaiveLoanEngine.java (217) |
-| shared | 6 | 163 | 109 | LoanController.java (57) |
+| patterns | 24 | 650 | 492 | PatternsLoanEngine.java (96) |
+| naive | 1 | 264 | 240 | NaiveLoanEngine.java (240) |
+| shared | 6 | 171 | 114 | LoanController.java (61) |
+| document (patterns only) | 10 | 348 | 235 | DocumentCheckService.java (74) |
 | excluded | 13 | 861 | 656 | LoanApplicationEntity.java (165) |
 
 shared: used by both variants ( ApiExceptionHandler.java, LoanController.java, LoanEngine.java, LoanResponse.java, LoanWorkflowApplication.java, ScoreResponse.java ).
+document (patterns only): the naive engine has no document check, so it is not counted for either side.
 excluded: persistence and auth, not part of the comparison.
 
 ## 4. Correctness
@@ -303,8 +312,8 @@ The same HTTP tests on both variants: all passed (0 tests run in `EngineContract
 
 | Variant | Loans done | Wrong status | Errors | Time (ms) | Notifications counted | Expected |
 |---|---|---|---|---|---|---|
-| patterns | 10000 | 0 | 0 | 77 | n/a | n/a |
-| naive | 10000 | 0 | 0 | 28 | 27938 | 40000 |
+| patterns | 10000 | 0 | 0 | 81 | n/a | n/a |
+| naive | 10000 | 0 | 0 | 32 | 29663 | 40000 |
 
 ## 6. Response time
 
@@ -312,8 +321,8 @@ One thread, 10000 loans through the full flow, after a warm-up. Each run is time
 
 | Variant | Mean | Median | Slowest run | Fastest run |
 |---|---|---|---|---|
-| patterns | 1.4 | 1.3 | 1.7 | 1.3 |
-| naive | 0.8 | 0.8 | 0.8 | 0.8 |
+| patterns | 1.3 | 1.2 | 1.5 | 1.0 |
+| naive | 0.9 | 0.9 | 1.2 | 0.7 |
 
 ## 7. Memory
 
@@ -321,8 +330,8 @@ Heap in use before and after 10000 loans are created (create only), after a garb
 
 | Variant | Heap before (MB) | Heap after (MB) | KB per loan |
 |---|---|---|---|
-| patterns | 17.8 | 21.4 | 0.37 |
-| naive | 10.4 | 12.7 | 0.23 |
+| patterns | 17.8 | 21.5 | 0.37 |
+| naive | 10.5 | 12.8 | 0.23 |
 
 ## 8. Scalability
 
@@ -331,9 +340,9 @@ The same flow with 10000 and 100000 loans. If time per loan stays the same, the 
 | Variant | Loans | Total (ms) | Per loan (us) |
 |---|---|---|---|
 | patterns | 10000 | 7 | 0.7 |
-| patterns | 100000 | 103 | 1.0 |
+| patterns | 100000 | 98 | 1.0 |
 | naive | 10000 | 4 | 0.4 |
-| naive | 100000 | 48 | 0.5 |
+| naive | 100000 | 49 | 0.5 |
 
 ## Charts
 
