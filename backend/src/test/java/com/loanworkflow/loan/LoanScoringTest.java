@@ -23,6 +23,24 @@ abstract class LoanScoringTest extends LoanApiTestBase {
     }
 
     @Test
+    void debtAboveIncomeLowersTheScoreByFifty() throws Exception {
+        // 500, minus 100 for a debt ratio over 0.40, plus 50 for five years, minus 50 for debt above income
+        postJson(loanWithDocumentsChecked() + "/score",
+                "{\"monthlyIncome\":4000,\"monthlyDebt\":5000,\"yearsEmployed\":5,\"missedPayments\":0}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.score").value(400));
+    }
+
+    @Test
+    void debtEqualToIncomeIsNotPenalisedFurther() throws Exception {
+        // 500, minus 100 for a debt ratio over 0.40, plus 50 for five years: no extra penalty at equal debt
+        postJson(loanWithDocumentsChecked() + "/score",
+                "{\"monthlyIncome\":4000,\"monthlyDebt\":4000,\"yearsEmployed\":5,\"missedPayments\":0}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.score").value(450));
+    }
+
+    @Test
     void highRiskIsRejectedAutomatically() throws Exception {
         postJson(loanWithDocumentsChecked() + "/score", BAD_PROFILE)
                 .andExpect(status().isOk())

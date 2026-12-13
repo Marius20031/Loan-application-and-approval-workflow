@@ -38,6 +38,20 @@ abstract class LoanScheduleTest extends LoanApiTestBase {
     }
 
     @Test
+    void bulletPaysOnlyInterestUntilTheLastInstallment() throws Exception {
+        mvc.perform(get(approvedLoan("12000") + "/schedule?method=bullet&rate=12&months=12"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(12))
+                .andExpect(jsonPath("$[0].principal").value(0))
+                .andExpect(jsonPath("$[0].interest").value(120.0))
+                .andExpect(jsonPath("$[0].remainingBalance").value(12000.0))
+                .andExpect(jsonPath("$[10].principal").value(0))
+                .andExpect(jsonPath("$[11].principal").value(12000.0))
+                .andExpect(jsonPath("$[11].payment").value(12120.0))
+                .andExpect(jsonPath("$[11].remainingBalance").value(0));
+    }
+
+    @Test
     void scheduleIsNotAvailableBeforeApproval() throws Exception {
         mvc.perform(get(createLoan("12000") + "/schedule?rate=12&months=12"))
                 .andExpect(status().isConflict());

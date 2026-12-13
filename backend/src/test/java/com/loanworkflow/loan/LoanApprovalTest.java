@@ -20,6 +20,25 @@ abstract class LoanApprovalTest extends LoanApiTestBase {
     }
 
     @Test
+    void aScoredLoanCanBePutOnHold() throws Exception {
+        postEmpty(scoredLoan("5000") + "/hold")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ON_HOLD"));
+    }
+
+    @Test
+    void aLoanOnHoldCannotBeApproved() throws Exception {
+        String loan = scoredLoan("5000");
+        postEmpty(loan + "/hold").andExpect(status().isOk());
+        postJson(loan + "/approve", approver("anna")).andExpect(status().isConflict());
+    }
+
+    @Test
+    void aLoanThatIsNotScoredCannotBePutOnHold() throws Exception {
+        postEmpty(createLoan("5000") + "/hold").andExpect(status().isConflict());
+    }
+
+    @Test
     void smallLoanIsApprovedByOneApprover() throws Exception {
         postJson(scoredLoan("5000") + "/approve", approver("anna"))
                 .andExpect(status().isOk())
