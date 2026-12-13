@@ -48,6 +48,9 @@ public class EngineMeasure {
         String name();
 
         LoanEngine fresh();
+
+        /** Notifications the engine counted so far. */
+        int notifications(LoanEngine engine);
     }
 
     static final List<Variant> VARIANTS = List.of(
@@ -59,6 +62,10 @@ public class EngineMeasure {
                 public LoanEngine fresh() {
                     return new PatternsLoanEngine(new InMemoryLoanRepository());
                 }
+
+                public int notifications(LoanEngine engine) {
+                    return ((PatternsLoanEngine) engine).notificationsSent();
+                }
             },
             new Variant() {
                 public String name() {
@@ -68,6 +75,10 @@ public class EngineMeasure {
                 public LoanEngine fresh() {
                     NaiveLoanEngine.resetForMeasurement();
                     return new NaiveLoanEngine();
+                }
+
+                public int notifications(LoanEngine engine) {
+                    return NaiveLoanEngine.notificationsCounted();
                 }
             });
 
@@ -119,7 +130,7 @@ public class EngineMeasure {
         out.append("## 5. Concurrency\n\n");
         out.append(loans).append(" loans go through the full flow at the same time on ")
                 .append(threads).append(" threads. Afterwards every loan must be in the last status, ")
-                .append("and the notification counters must add up.\n\n");
+                .append("and the notification counters must add up: 5 per loan in both variants.\n\n");
         out.append("| Variant | Loans done | Wrong status | Errors | Time (ms) | Notifications counted | Expected |\n|---|---|---|---|---|---|---|\n");
         StringBuilder firstErrors = new StringBuilder();
 
@@ -156,14 +167,10 @@ public class EngineMeasure {
             }
             long ms = (System.nanoTime() - start) / 1_000_000;
             pool.shutdown();
-            // Only the naive engine keeps a counter. Each loan changes status 4 times
-            // (checked, scored, approved, disbursed), so a correct count is 4 per loan done.
-            String counted = "n/a";
-            String expected = "n/a";
-            if (v.name().equals("naive")) {
-                counted = String.valueOf(NaiveLoanEngine.notificationsCounted());
-                expected = String.valueOf(done * 4L);
-            }
+            // Each loan changes status 5 times (documents, scored, approved, disbursed, repaying),
+            // so a correct count is 5 per loan done. Both variants keep a counter now.
+            String counted = String.valueOf(v.notifications(engine));
+            String expected = String.valueOf(done * 5L);
             out.append(String.format(Locale.ROOT, "| %s | %d | %d | %d | %d | %s | %s |%n",
                     v.name(), done, wrong, errors.get(), ms, counted, expected));
             if (firstError.get() != null) {
