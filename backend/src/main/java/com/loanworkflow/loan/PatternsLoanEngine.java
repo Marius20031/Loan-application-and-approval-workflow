@@ -26,9 +26,15 @@ import com.loanworkflow.scoring.ScoreResult;
 public class PatternsLoanEngine implements LoanEngine {
 
     private final LoanRepository repository;
+    private final NotificationCounter notifications = new NotificationCounter();
 
     public PatternsLoanEngine(LoanRepository repository) {
         this.repository = repository;
+    }
+
+    /** How many notifications the engine sent, one email and one SMS per status change. */
+    public int notificationsSent() {
+        return notifications.emailsSent();
     }
 
     @Override
@@ -38,6 +44,7 @@ public class PatternsLoanEngine implements LoanEngine {
         }
         LoanService loan = new LoanService(new User(applicant, Role.APPLICANT), amount,
                 new RuleBasedScoringStrategy(), Clock.systemUTC());
+        loan.loan().addListener(notifications);
         return toResponse(repository.save(loan), loan);
     }
 
