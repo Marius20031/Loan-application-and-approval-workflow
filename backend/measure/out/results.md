@@ -312,8 +312,8 @@ The same HTTP tests on both variants: all passed (0 tests run in `EngineContract
 
 | Variant | Loans done | Wrong status | Errors | Time (ms) | Notifications counted | Expected |
 |---|---|---|---|---|---|---|
-| patterns | 10000 | 0 | 0 | 81 | n/a | n/a |
-| naive | 10000 | 0 | 0 | 32 | 29663 | 40000 |
+| patterns | 10000 | 0 | 0 | 80 | n/a | n/a |
+| naive | 10000 | 0 | 0 | 33 | 30163 | 40000 |
 
 ## 6. Response time
 
@@ -321,8 +321,8 @@ One thread, 10000 loans through the full flow, after a warm-up. Each run is time
 
 | Variant | Mean | Median | Slowest run | Fastest run |
 |---|---|---|---|---|
-| patterns | 1.3 | 1.2 | 1.5 | 1.0 |
-| naive | 0.9 | 0.9 | 1.2 | 0.7 |
+| patterns | 1.0 | 1.1 | 1.3 | 0.7 |
+| naive | 0.7 | 0.7 | 0.7 | 0.6 |
 
 ## 7. Memory
 
@@ -330,8 +330,8 @@ Heap in use before and after 10000 loans are created (create only), after a garb
 
 | Variant | Heap before (MB) | Heap after (MB) | KB per loan |
 |---|---|---|---|
-| patterns | 17.8 | 21.5 | 0.37 |
-| naive | 10.5 | 12.8 | 0.23 |
+| patterns | 17.8 | 21.4 | 0.37 |
+| naive | 10.4 | 12.7 | 0.23 |
 
 ## 8. Scalability
 
@@ -339,10 +339,10 @@ The same flow with 10000 and 100000 loans. If time per loan stays the same, the 
 
 | Variant | Loans | Total (ms) | Per loan (us) |
 |---|---|---|---|
-| patterns | 10000 | 7 | 0.7 |
-| patterns | 100000 | 98 | 1.0 |
-| naive | 10000 | 4 | 0.4 |
-| naive | 100000 | 49 | 0.5 |
+| patterns | 10000 | 8 | 0.8 |
+| patterns | 100000 | 96 | 1.0 |
+| naive | 10000 | 4 | 0.5 |
+| naive | 100000 | 45 | 0.5 |
 
 ## Charts
 
