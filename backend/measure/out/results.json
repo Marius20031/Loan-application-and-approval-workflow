@@ -6,17 +6,17 @@
   "size": [
     {
       "Group": "patterns",
-      "Files": "24",
-      "Lines": "650",
-      "Lines of code": "492",
-      "Largest file (lines of code)": "PatternsLoanEngine.java (96)"
+      "Files": "25",
+      "Lines": "685",
+      "Lines of code": "514",
+      "Largest file (lines of code)": "PatternsLoanEngine.java (101)"
     },
     {
       "Group": "naive",
       "Files": "1",
-      "Lines": "264",
-      "Lines of code": "240",
-      "Largest file (lines of code)": "NaiveLoanEngine.java (240)"
+      "Lines": "290",
+      "Lines of code": "261",
+      "Largest file (lines of code)": "NaiveLoanEngine.java (261)"
     },
     {
       "Group": "shared",
@@ -26,10 +26,10 @@
       "Largest file (lines of code)": "LoanController.java (61)"
     },
     {
-      "Group": "document (patterns only)",
-      "Files": "10",
-      "Lines": "348",
-      "Lines of code": "235",
+      "Group": "document rules",
+      "Files": "11",
+      "Lines": "418",
+      "Lines of code": "292",
       "Largest file (lines of code)": "DocumentCheckService.java (74)"
     },
     {
@@ -51,73 +51,73 @@
       "Wrong status": "0",
       "Errors": "0",
       "Time (ms)": "80",
-      "Notifications counted": "n/a",
-      "Expected": "n/a"
+      "Notifications counted": "50000",
+      "Expected": "50000"
     },
     {
       "Variant": "naive",
       "Loans done": "10000",
       "Wrong status": "0",
       "Errors": "0",
-      "Time (ms)": "33",
-      "Notifications counted": "30163",
-      "Expected": "40000"
+      "Time (ms)": "55",
+      "Notifications counted": "33838",
+      "Expected": "50000"
     }
   ],
   "time": [
     {
       "Variant": "patterns",
-      "Mean": "1.0",
-      "Median": "1.1",
-      "Slowest run": "1.3",
-      "Fastest run": "0.7"
+      "Mean": "1.7",
+      "Median": "1.7",
+      "Slowest run": "1.9",
+      "Fastest run": "1.4"
     },
     {
       "Variant": "naive",
-      "Mean": "0.7",
-      "Median": "0.7",
-      "Slowest run": "0.7",
-      "Fastest run": "0.6"
+      "Mean": "1.8",
+      "Median": "1.7",
+      "Slowest run": "2.2",
+      "Fastest run": "1.6"
     }
   ],
   "memory": [
     {
       "Variant": "patterns",
-      "Heap before (MB)": "17.8",
-      "Heap after (MB)": "21.4",
-      "KB per loan": "0.37"
+      "Heap before (MB)": "23.4",
+      "Heap after (MB)": "27.6",
+      "KB per loan": "0.43"
     },
     {
       "Variant": "naive",
-      "Heap before (MB)": "10.4",
-      "Heap after (MB)": "12.7",
-      "KB per loan": "0.23"
+      "Heap before (MB)": "10.6",
+      "Heap after (MB)": "13.2",
+      "KB per loan": "0.26"
     }
   ],
   "scalability": [
     {
       "Variant": "patterns",
       "Loans": "10000",
-      "Total (ms)": "8",
-      "Per loan (us)": "0.8"
+      "Total (ms)": "7",
+      "Per loan (us)": "0.7"
     },
     {
       "Variant": "patterns",
       "Loans": "100000",
-      "Total (ms)": "96",
-      "Per loan (us)": "1.0"
+      "Total (ms)": "106",
+      "Per loan (us)": "1.1"
     },
     {
       "Variant": "naive",
       "Loans": "10000",
-      "Total (ms)": "4",
-      "Per loan (us)": "0.5"
+      "Total (ms)": "13",
+      "Per loan (us)": "1.4"
     },
     {
       "Variant": "naive",
       "Loans": "100000",
-      "Total (ms)": "45",
-      "Per loan (us)": "0.5"
+      "Total (ms)": "139",
+      "Per loan (us)": "1.4"
     }
   ]
 }

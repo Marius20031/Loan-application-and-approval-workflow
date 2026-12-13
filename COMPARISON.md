@@ -52,13 +52,15 @@ From one full run on one laptop (`backend/measure/out/results.md` has the tables
 
 | Metric | patterns | naive |
 |---|---|---|
-| Lines of code (the flow; the document check is counted on its own line) | 492 | 240 |
+| Lines of code (the flow; the document rules of both variants are counted separately) | 514 | 261 |
 | Concurrency: 10,000 loans, wrong status or errors | 0 | 0 |
-| Concurrency: notifications counted out of 40000 | no counter to read | 30163 |
-| Response time per loan, median | 1.1 us | 0.7 us |
-| Memory per loan | 0.37 KB | 0.23 KB |
+| Concurrency: notifications counted out of 50000 | 50000 | 33838 |
+| Response time per loan, median | 1.7 us | 1.7 us |
+| Memory per loan | 0.43 KB | 0.26 KB |
 
-The naive variant is a little faster and smaller. Under concurrency it loses about 25% of its notifications, because the counter is a plain `int`. The statuses of the loans are correct in both.
+Both variants now do the same things: the same flow, the same status history, one notification per status change, and the same document rules by loan type. The document rules are covered by tests that run each case through both variants and compare the answers. They are not exposed over HTTP in either variant, so they do not enter the HTTP tests or the timings.
+
+Under concurrency the patterns variant counts every notification (its counter is atomic). The naive variant loses roughly a quarter to a third of them (25% to 32% over several runs), because its counter is a plain `int`. The statuses of the loans are correct in both.
 
 ### Change effort
 
