@@ -3,7 +3,11 @@ package com.loanworkflow.naive;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -16,9 +20,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.loanworkflow.document.DocumentStatus;
+import com.loanworkflow.document.DocumentType;
+import com.loanworkflow.document.IncompleteDocumentsException;
 import com.loanworkflow.loan.LoanEngine;
 import com.loanworkflow.loan.LoanResponse;
 import com.loanworkflow.loan.LoanStatus;
+import com.loanworkflow.loan.LoanType;
 import com.loanworkflow.loan.ScoreResponse;
 import com.loanworkflow.repayment.Installment;
 import com.loanworkflow.scoring.RiskLevel;
@@ -52,6 +60,7 @@ public class NaiveLoanEngine implements LoanEngine {
         Set<String> approvers = new HashSet<>();
         int score;
         String risk;
+        List<String[]> history = new ArrayList<>();   // {from, to, time}
     }
 
     @Override
@@ -79,7 +88,7 @@ public class NaiveLoanEngine implements LoanEngine {
             if (!loan.status.equals("SUBMITTED")) {
                 throw new IllegalStateException("Cannot move loan from " + loan.status + " to DOCUMENTS_CHECKED");
             }
-            loan.status = "DOCUMENTS_CHECKED";
+            changeStatus(loan, "DOCUMENTS_CHECKED");
             notifyAll(id, loan.status);
         }
         return response(id, loan);
@@ -131,7 +140,7 @@ public class NaiveLoanEngine implements LoanEngine {
             }
             loan.score = score;
             loan.risk = risk;
-            loan.status = risk.equals("HIGH") ? "REJECTED" : "SCORED";
+            changeStatus(loan, risk.equals("HIGH") ? "REJECTED" : "SCORED");
             notifyAll(id, loan.status);
             return new ScoreResponse(id, LoanStatus.valueOf(loan.status), score, RiskLevel.valueOf(risk));
         }
@@ -155,7 +164,7 @@ public class NaiveLoanEngine implements LoanEngine {
             }
             int required = loan.amount.compareTo(new BigDecimal("10000")) > 0 ? 2 : 1;
             if (loan.approvers.size() >= required) {
-                loan.status = "APPROVED";
+                changeStatus(loan, "APPROVED");
                 notifyAll(id, loan.status);
             }
         }
@@ -169,7 +178,10 @@ public class NaiveLoanEngine implements LoanEngine {
             if (!loan.status.equals("APPROVED")) {
                 throw new IllegalStateException("Cannot move loan from " + loan.status + " to DISBURSED");
             }
-            loan.status = "REPAYING";
+            // The money goes out and the repayment starts: two status changes, like the patterns variant
+            changeStatus(loan, "DISBURSED");
+            notifyAll(id, loan.status);
+            changeStatus(loan, "REPAYING");
             notifyAll(id, loan.status);
         }
         return response(id, loan);
@@ -182,7 +194,7 @@ public class NaiveLoanEngine implements LoanEngine {
             if (!loan.status.equals("SCORED")) {
                 throw new IllegalStateException("Cannot move loan from " + loan.status + " to ON_HOLD");
             }
-            loan.status = "ON_HOLD";
+            changeStatus(loan, "ON_HOLD");
             notifyAll(id, loan.status);
         }
         return response(id, loan);
@@ -247,6 +259,90 @@ public class NaiveLoanEngine implements LoanEngine {
     private void notifyAll(String id, String status) {
         emailsSent++;
         smsSent++;
+    }
+
+    /** Sets the new status and writes it to the loan's history, like the patterns variant does. */
+    private void changeStatus(Loan loan, String next) {
+        loan.history.add(new String[] {loan.status, next, Instant.now(Clock.systemUTC()).toString()});
+        loan.status = next;
+    }
+
+    /** The status changes of a loan, oldest first: {from, to, time}. */
+    public List<String[]> history(String id) {
+        Loan loan = find(id);
+        synchronized (loan) {
+            return Collections.unmodifiableList(new ArrayList<>(loan.history));
+        }
+    }
+
+    /**
+     * The documents a loan type needs, same rules as the document strategies of the patterns variant.
+     * Personal: identity, income, and collateral above 50,000. Auto: identity, income, collateral.
+     * Mortgage: identity, income, deed, tax record. Business: identity, financial statement,
+     * tax record, and collateral above 100,000.
+     */
+    public static Set<DocumentType> requiredDocuments(LoanType type, BigDecimal amount) {
+        LoanType t = type == null ? LoanType.PERSONAL : type;
+        Set<DocumentType> required;
+        if (t == LoanType.PERSONAL) {
+            required = EnumSet.of(DocumentType.IDENTITY_CARD, DocumentType.PROOF_OF_INCOME);
+            if (amount != null && amount.compareTo(new BigDecimal("50000")) > 0) {
+                required.add(DocumentType.COLLATERAL_PROOF);
+            }
+        } else if (t == LoanType.AUTO) {
+            required = EnumSet.of(DocumentType.IDENTITY_CARD, DocumentType.PROOF_OF_INCOME, DocumentType.COLLATERAL_PROOF);
+        } else if (t == LoanType.MORTGAGE) {
+            required = EnumSet.of(DocumentType.IDENTITY_CARD, DocumentType.PROOF_OF_INCOME,
+                    DocumentType.PROPERTY_DEED, DocumentType.TAX_RECORD);
+        } else {
+            required = EnumSet.of(DocumentType.IDENTITY_CARD, DocumentType.FINANCIAL_STATEMENT, DocumentType.TAX_RECORD);
+            if (amount != null && amount.compareTo(new BigDecimal("100000")) > 0) {
+                required.add(DocumentType.COLLATERAL_PROOF);
+            }
+        }
+        return required;
+    }
+
+    /**
+     * Checks submitted documents for a loan type and amount. A document counts only if it is VERIFIED and has not
+     * expired. Throws IncompleteDocumentsException with one line per problem, like the patterns variant.
+     * A submitted document is {type, status, expiry}: expiry may be null.
+     */
+    public static void verifyDocuments(LoanType type, BigDecimal amount, List<Object[]> documents, Instant now) {
+        List<Object[]> docs = documents == null ? new ArrayList<>() : documents;
+        List<String> issues = new ArrayList<>();
+        for (DocumentType required : requiredDocuments(type, amount)) {
+            boolean ok = false;
+            List<String> statuses = new ArrayList<>();
+            for (Object[] d : docs) {
+                if (d[0] != required) {
+                    continue;
+                }
+                DocumentStatus status = (DocumentStatus) d[1];
+                Instant expiry = (Instant) d[2];
+                if (expiry != null && expiry.isBefore(now)) {
+                    status = DocumentStatus.EXPIRED;
+                }
+                if (status == DocumentStatus.VERIFIED) {
+                    ok = true;
+                } else {
+                    statuses.add(status.name());
+                }
+            }
+            if (ok) {
+                continue;
+            }
+            if (statuses.isEmpty()) {
+                issues.add("Missing required document: " + required.name());
+            } else {
+                issues.add("Document " + required.name() + " is present but not verified (status: "
+                        + String.join(", ", statuses) + ")");
+            }
+        }
+        if (!issues.isEmpty()) {
+            throw new IncompleteDocumentsException(
+                    "Document check failed: " + issues.size() + " requirement(s) not satisfied", issues);
+        }
     }
 
     private Loan find(String id) {
