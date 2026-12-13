@@ -67,7 +67,13 @@ public class LoanController {
         return engine.disburse(id);
     }
 
-    // Repayment plan for an approved loan. method = annuity or fixed-principal.
+    // A scored loan is put on hold, for example while a document is checked again
+    @PostMapping("/loans/{id}/hold")
+    public LoanResponse hold(@PathVariable String id) {
+        return engine.hold(id);
+    }
+
+    // Repayment plan for an approved loan. method = annuity, fixed-principal or bullet.
     @GetMapping("/loans/{id}/schedule")
     public List<Installment> schedule(@PathVariable String id,
                                       @RequestParam(defaultValue = "annuity") String method,

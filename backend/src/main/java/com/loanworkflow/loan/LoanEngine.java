@@ -24,5 +24,7 @@ public interface LoanEngine {
 
     LoanResponse disburse(String id);
 
+    LoanResponse hold(String id);
+
     List<Installment> schedule(String id, String method, BigDecimal rate, int months);
 }
