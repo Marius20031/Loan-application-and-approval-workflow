@@ -4,12 +4,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.context.annotation.Import;
 
-@WebMvcTest(LoanController.class)
-@Import({InMemoryLoanRepository.class, ApiExceptionHandler.class})
-class LoanScoringTest extends LoanApiTestBase {
+abstract class LoanScoringTest extends LoanApiTestBase {
 
     private String loanWithDocumentsChecked() throws Exception {
         String loan = createLoan("5000");
@@ -24,6 +20,24 @@ class LoanScoringTest extends LoanApiTestBase {
                 .andExpect(jsonPath("$.status").value("SCORED"))
                 .andExpect(jsonPath("$.score").value(700))
                 .andExpect(jsonPath("$.risk").value("LOW"));
+    }
+
+    @Test
+    void debtAboveIncomeLowersTheScoreByFifty() throws Exception {
+        // 500, minus 100 for a debt ratio over 0.40, plus 50 for five years, minus 50 for debt above income
+        postJson(loanWithDocumentsChecked() + "/score",
+                "{\"monthlyIncome\":4000,\"monthlyDebt\":5000,\"yearsEmployed\":5,\"missedPayments\":0}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.score").value(400));
+    }
+
+    @Test
+    void debtEqualToIncomeIsNotPenalisedFurther() throws Exception {
+        // 500, minus 100 for a debt ratio over 0.40, plus 50 for five years: no extra penalty at equal debt
+        postJson(loanWithDocumentsChecked() + "/score",
+                "{\"monthlyIncome\":4000,\"monthlyDebt\":4000,\"yearsEmployed\":5,\"missedPayments\":0}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.score").value(450));
     }
 
     @Test

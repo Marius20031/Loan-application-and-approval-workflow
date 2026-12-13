@@ -15,13 +15,15 @@ public enum LoanStatus {
     DISBURSED,
     REPAYING,
     CLOSED,
-    REJECTED;
+    REJECTED,
+    ON_HOLD;
 
     private Set<LoanStatus> allowedNext() {
         return switch (this) {
             case SUBMITTED -> EnumSet.of(DOCUMENTS_CHECKED, REJECTED);
             case DOCUMENTS_CHECKED -> EnumSet.of(SCORED, REJECTED);
-            case SCORED -> EnumSet.of(APPROVED, REJECTED);
+            case SCORED -> EnumSet.of(APPROVED, REJECTED, ON_HOLD);
+            case ON_HOLD -> EnumSet.of(SCORED, REJECTED);
             case APPROVED -> EnumSet.of(DISBURSED);
             case DISBURSED -> EnumSet.of(REPAYING);
             case REPAYING -> EnumSet.of(CLOSED);

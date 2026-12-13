@@ -88,6 +88,11 @@ public class LoanService {
         loan.moveTo(LoanStatus.REPAYING);
     }
 
+    // A scored loan can be put on hold
+    public void hold() {
+        loan.moveTo(LoanStatus.ON_HOLD);
+    }
+
     // Repayment plan, only available once the loan is approved
     public List<Installment> repaymentSchedule(RepaymentStrategy strategy, BigDecimal annualRatePercent, int months) {
         LoanStatus s = loan.status();

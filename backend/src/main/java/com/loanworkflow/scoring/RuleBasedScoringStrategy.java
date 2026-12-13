@@ -27,6 +27,9 @@ public class RuleBasedScoringStrategy implements ScoringStrategy {
 
         score += Math.min(profile.yearsEmployed(), 10) * 10;
         score -= profile.missedPayments() * 75;
+        if (profile.monthlyDebt().compareTo(profile.monthlyIncome()) > 0) {
+            score -= 50;   // debt above income
+        }
 
         score = Math.max(MIN_SCORE, Math.min(MAX_SCORE, score));
         return new ScoreResult(score, riskFor(score));

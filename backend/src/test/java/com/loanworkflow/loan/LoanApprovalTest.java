@@ -5,12 +5,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.context.annotation.Import;
 
-@WebMvcTest(LoanController.class)
-@Import({InMemoryLoanRepository.class, ApiExceptionHandler.class})
-class LoanApprovalTest extends LoanApiTestBase {
+abstract class LoanApprovalTest extends LoanApiTestBase {
 
     private String scoredLoan(String amount) throws Exception {
         String loan = createLoan(amount);
@@ -21,6 +17,25 @@ class LoanApprovalTest extends LoanApiTestBase {
 
     private static String approver(String name) {
         return "{\"approver\":\"" + name + "\"}";
+    }
+
+    @Test
+    void aScoredLoanCanBePutOnHold() throws Exception {
+        postEmpty(scoredLoan("5000") + "/hold")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ON_HOLD"));
+    }
+
+    @Test
+    void aLoanOnHoldCannotBeApproved() throws Exception {
+        String loan = scoredLoan("5000");
+        postEmpty(loan + "/hold").andExpect(status().isOk());
+        postJson(loan + "/approve", approver("anna")).andExpect(status().isConflict());
+    }
+
+    @Test
+    void aLoanThatIsNotScoredCannotBePutOnHold() throws Exception {
+        postEmpty(createLoan("5000") + "/hold").andExpect(status().isConflict());
     }
 
     @Test
