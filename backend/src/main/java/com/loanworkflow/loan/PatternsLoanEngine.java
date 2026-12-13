@@ -12,6 +12,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.loanworkflow.approval.Role;
 import com.loanworkflow.approval.User;
 import com.loanworkflow.repayment.AnnuityStrategy;
+import com.loanworkflow.repayment.BulletStrategy;
 import com.loanworkflow.repayment.FixedPrincipalStrategy;
 import com.loanworkflow.repayment.Installment;
 import com.loanworkflow.repayment.RepaymentStrategy;
@@ -79,6 +80,13 @@ public class PatternsLoanEngine implements LoanEngine {
     }
 
     @Override
+    public LoanResponse hold(String id) {
+        LoanService loan = find(id);
+        loan.hold();
+        return toResponse(id, loan);
+    }
+
+    @Override
     public List<Installment> schedule(String id, String method, BigDecimal rate, int months) {
         if (rate.signum() < 0 || months <= 0) {
             throw new IllegalArgumentException("rate must not be negative and months must be positive");
@@ -90,7 +98,8 @@ public class PatternsLoanEngine implements LoanEngine {
         return switch (method) {
             case "annuity" -> new AnnuityStrategy();
             case "fixed-principal" -> new FixedPrincipalStrategy();
-            default -> throw new IllegalArgumentException("method must be annuity or fixed-principal");
+            case "bullet" -> new BulletStrategy();
+            default -> throw new IllegalArgumentException("method must be annuity, fixed-principal or bullet");
         };
     }
 

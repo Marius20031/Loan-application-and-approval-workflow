@@ -112,6 +112,9 @@ public class NaiveLoanEngine implements LoanEngine {
             }
             score += Math.min(years, 10) * 10;
             score -= missed * 75;
+            if (debt.compareTo(income) > 0) {
+                score -= 50;   // debt above income
+            }
             if (score < 300) {
                 score = 300;
             }
@@ -173,13 +176,26 @@ public class NaiveLoanEngine implements LoanEngine {
     }
 
     @Override
+    public LoanResponse hold(String id) {
+        Loan loan = find(id);
+        synchronized (loan) {
+            if (!loan.status.equals("SCORED")) {
+                throw new IllegalStateException("Cannot move loan from " + loan.status + " to ON_HOLD");
+            }
+            loan.status = "ON_HOLD";
+            notifyAll(id, loan.status);
+        }
+        return response(id, loan);
+    }
+
+    @Override
     public List<Installment> schedule(String id, String method, BigDecimal rate, int months) {
         if (rate.signum() < 0 || months <= 0) {
             throw new IllegalArgumentException("rate must not be negative and months must be positive");
         }
         Loan loan = find(id);
-        if (!method.equals("annuity") && !method.equals("fixed-principal")) {
-            throw new IllegalArgumentException("method must be annuity or fixed-principal");
+        if (!method.equals("annuity") && !method.equals("fixed-principal") && !method.equals("bullet")) {
+            throw new IllegalArgumentException("method must be annuity, fixed-principal or bullet");
         }
         if (!loan.status.equals("APPROVED") && !loan.status.equals("REPAYING")) {
             throw new IllegalStateException("Loan is not approved yet");
@@ -206,6 +222,14 @@ public class NaiveLoanEngine implements LoanEngine {
                 }
                 balance = balance.subtract(part);
                 result.add(new Installment(i, part.add(interest), part, interest, balance));
+            }
+        } else if (method.equals("bullet")) {
+            BigDecimal interest = principal.multiply(monthlyRate).setScale(2, RoundingMode.HALF_UP);
+            for (int i = 1; i <= months; i++) {
+                boolean last = i == months;
+                BigDecimal thisPart = last ? principal : BigDecimal.ZERO;
+                BigDecimal left = last ? BigDecimal.ZERO : principal;
+                result.add(new Installment(i, thisPart.add(interest), thisPart, interest, left));
             }
         } else {
             BigDecimal part = principal.divide(BigDecimal.valueOf(months), 2, RoundingMode.HALF_UP);
