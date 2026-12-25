@@ -47,6 +47,9 @@ public class LoanApplicationEntity {
     @Column(name = "status", length = 30, nullable = false)
     private LoanStatus status = LoanStatus.SUBMITTED;
 
+    @Column(name = "rejection_reason", length = 500)
+    private String rejectionReason;
+
     @Column(name = "score")
     private Integer score;
 
@@ -174,6 +177,14 @@ public class LoanApplicationEntity {
 
     public void setStatus(LoanStatus status) {
         this.status = status;
+    }
+
+    public String getRejectionReason() {
+        return rejectionReason;
+    }
+
+    public void setRejectionReason(String rejectionReason) {
+        this.rejectionReason = rejectionReason;
     }
 
     public Integer getScore() {
