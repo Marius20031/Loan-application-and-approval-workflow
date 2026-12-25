@@ -31,12 +31,15 @@ mvn test
 ```
 
 ### Database setup
-- **Default (Local development & tests)**: Uses in-memory **H2**. H2 console is available at `http://localhost:8080/h2-console` (JDBC URL: `jdbc:h2:mem:loandb`, user `sa`, empty password).
-- **Production (PostgreSQL)**: To run PostgreSQL locally:
-  ```
-  docker compose up -d
-  mvn spring-boot:run -Dspring-boot.run.profiles=prod
-  ```
+The application uses **PostgreSQL**. The automated tests use a separate in-memory H2 database, so they run without Docker.
+
+1. Start Docker Desktop, then the database: `docker compose up -d`
+2. Start the backend: `cd backend && mvn spring-boot:run`
+3. Look at the data: `docker exec loan-postgres psql -U loanuser -d loandb -c "select username, role from users;"`
+4. Delete all the data: `docker compose down -v`
+
+On the first start the backend creates the tables and adds the demo users and some demo loans.
+The database settings can be changed with `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` and `DB_PASSWORD`.
 
 ## Structure
 - `backend/` - Spring Boot backend (API and business logic)
