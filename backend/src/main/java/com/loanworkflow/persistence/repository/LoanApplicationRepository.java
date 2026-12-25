@@ -17,4 +17,13 @@ public interface LoanApplicationRepository extends JpaRepository<LoanApplication
     List<LoanApplicationEntity> findByApplicantUsername(String applicantUsername);
 
     List<LoanApplicationEntity> findByLoanType(LoanType loanType);
+
+    @org.springframework.data.jpa.repository.Query("""
+            select l from LoanApplicationEntity l
+            where (:status is null or l.status = :status)
+              and (:applicant is null or l.applicantUsername = :applicant)
+            order by l.createdAt desc""")
+    List<LoanApplicationEntity> search(
+            @org.springframework.data.repository.query.Param("status") LoanStatus status,
+            @org.springframework.data.repository.query.Param("applicant") String applicant);
 }

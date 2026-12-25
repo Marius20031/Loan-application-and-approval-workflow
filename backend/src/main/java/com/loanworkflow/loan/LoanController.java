@@ -57,6 +57,32 @@ public class LoanController {
         return ResponseEntity.created(URI.create("/loans/" + id)).body(toResponse(id, loan));
     }
 
+    // List of loans, newest first. Both filters are optional.
+    @GetMapping("/loans")
+    public List<LoanResponse> list(@RequestParam(required = false) String status,
+                                   @RequestParam(required = false) String applicant) {
+        LoanStatus wanted = null;
+        if (status != null && !status.isBlank()) {
+            try {
+                wanted = LoanStatus.valueOf(status);
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("unknown status: " + status);
+            }
+        }
+        return repository.findAll(wanted, applicant == null || applicant.isBlank() ? null : applicant)
+                .stream()
+                .map(loan -> toResponse(loan.id(), loan))
+                .toList();
+    }
+
+    // What happened to a loan and when, oldest first
+    @GetMapping("/loans/{id}/history")
+    public List<HistoryEntry> history(@PathVariable String id) {
+        return find(id).loan().history().stream()
+                .map(change -> new HistoryEntry(change.from(), change.to(), change.at()))
+                .toList();
+    }
+
     @GetMapping("/loans/{id}")
     public ResponseEntity<LoanResponse> get(@PathVariable String id) {
         return repository.findById(id)
@@ -69,6 +95,7 @@ public class LoanController {
     public LoanResponse checkDocuments(@PathVariable String id) {
         LoanService loan = find(id);
         loan.checkDocuments();
+        repository.save(loan);
         return toResponse(id, loan);
     }
 
@@ -77,6 +104,7 @@ public class LoanController {
     public ScoreResponse score(@PathVariable String id, @RequestBody CreditProfile profile) {
         LoanService loan = find(id);
         loan.score(profile);
+        repository.save(loan);
         ScoreResult result = loan.scoreResult();
         return new ScoreResponse(id, loan.loan().status(), result.score(), result.risk());
     }
@@ -89,6 +117,7 @@ public class LoanController {
         }
         LoanService loan = find(id);
         loan.approve(new User(request.approver(), Role.APPROVER));
+        repository.save(loan);
         return toResponse(id, loan);
     }
 
@@ -97,6 +126,7 @@ public class LoanController {
     public LoanResponse disburse(@PathVariable String id) {
         LoanService loan = find(id);
         loan.disburse();
+        repository.save(loan);
         return toResponse(id, loan);
     }
 
@@ -126,6 +156,16 @@ public class LoanController {
     }
 
     private static LoanResponse toResponse(String id, LoanService loan) {
-        return new LoanResponse(id, loan.loan().status(), loan.amount());
+        ScoreResult score = loan.scoreResult();
+        return new LoanResponse(
+                id,
+                loan.applicant().name(),
+                loan.amount(),
+                loan.loan().status(),
+                loan.createdAt(),
+                score != null ? score.score() : null,
+                score != null ? score.risk() : null,
+                List.copyOf(loan.approval().approvedBy()),
+                loan.approval().requiredApprovals());
     }
 }
