@@ -51,6 +51,7 @@ describe('LoanActions', () => {
   }
 
   it('checks the documents of a submitted loan', async () => {
+    role.set('OFFICER');
     api.checkDocuments.mockReturnValue(
       of({ id: 'abc', status: 'DOCUMENTS_CHECKED', amount: 25000 }),
     );
@@ -63,6 +64,7 @@ describe('LoanActions', () => {
   });
 
   it('scores the applicant and shows the score and risk', async () => {
+    role.set('OFFICER');
     api.score.mockReturnValue(of({ id: 'abc', status: 'SCORED', score: 720, risk: 'LOW' }));
     await show('DOCUMENTS_CHECKED');
 
@@ -80,6 +82,7 @@ describe('LoanActions', () => {
   });
 
   it('does not score with missing figures', async () => {
+    role.set('OFFICER');
     await show('DOCUMENTS_CHECKED');
 
     await fill(['', '', '', '']);
@@ -106,7 +109,27 @@ describe('LoanActions', () => {
     await show('SCORED');
 
     expect(page().querySelector('button')).toBeNull();
-    expect(page().querySelector('.info')?.textContent).toContain('Only an approver');
+    expect(page().querySelector('.info')?.textContent).toContain('An approver has to sign in');
+  });
+
+  it.each<LoanStatus>(['SUBMITTED', 'DOCUMENTS_CHECKED'])(
+    'leaves a loan that is %s to an officer when an approver opens it',
+    async (status) => {
+      await show(status);
+
+      expect(page().querySelector('button')).toBeNull();
+      expect(page().querySelector('.info')?.textContent).toContain(
+        'An officer has to do this step',
+      );
+    },
+  );
+
+  it.each(['OFFICER', 'APPROVER'])('lets an %s pay out an approved loan', async (name) => {
+    role.set(name);
+
+    await show('APPROVED');
+
+    expect(page().querySelector('button')?.textContent).toContain('Disburse loan');
   });
 
   it('shows why an approval was refused', async () => {

@@ -7,7 +7,7 @@ What the backend and the frontend agreed to send each other. The frontend builds
 | # | Item | Backend | Frontend | Start after |
 |---|------|---------|----------|-------------|
 | 1 | [More fields on a loan](#1-more-fields-on-a-loan) | To do | To do | #46 is merged |
-| 2 | [List of loans](#2-list-of-loans) | To do | To do | item 1, #38 is merged |
+| 2 | [List of loans](#2-list-of-loans) | To do | To do | item 1 |
 | 3 | [Status history](#3-status-history) | To do | To do | #46 is merged |
 | 4 | [Sessions and roles](#4-sessions-and-roles) | To do | To do | items 1 and 2 |
 | 5 | [Loan types and document upload](#5-loan-types-and-document-upload-draft) | Draft, do not build yet | Draft | the team agrees on it |
@@ -90,7 +90,7 @@ Every endpoint that returns the loan returns this:
 - The answer is a list of loans in the format of item 1, newest first by `createdAt`. It is `[]` when nothing matches.
 - An unknown `status` returns 400.
 
-`LoanRepository` has no method that lists loans yet. The JPA adapter from #38 implements the same interface, so it needs the new method too.
+`LoanRepository` has no method that lists loans yet. `JpaLoanRepositoryAdapter` implements the same interface, so it needs the new method too.
 
 **Done when** tests cover no filter, each filter, both together, the order, an empty list and an unknown status.
 
@@ -129,9 +129,11 @@ Every endpoint that returns the loan returns this:
 |----------|-----------|---------|----------|
 | `POST /loans` | yes | no | no |
 | `GET /loans`, `GET /loans/{id}`, `/history`, `/schedule` | own loans only | yes | yes |
-| `POST /loans/{id}/documents`, `/score`, `/disburse`, `/hold` | no | yes | yes |
+| `POST /loans/{id}/documents`, `/score` | no | yes | no |
+| `POST /loans/{id}/disburse`, `/hold` | no | yes | yes |
 | `POST /loans/{id}/approve` | no | no | yes |
 
+- The person who prepares a loan never approves it: officers cannot approve, and approvers cannot check documents or score.
 - The applicant and the approver come from the session. The `applicant` and `approver` fields in the body are ignored.
 - For an applicant, `GET /loans` only returns their own loans, whatever the parameters are. Another person's loan returns 404, so the answer does not reveal that it exists.
 
