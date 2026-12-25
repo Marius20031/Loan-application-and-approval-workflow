@@ -35,6 +35,9 @@ public class LoanController {
     public record ApproveRequest(String approver) {
     }
 
+    public record RejectRequest(String reason) {
+    }
+
     private final LoanRepository repository;
 
     public LoanController(LoanRepository repository) {
@@ -121,6 +124,15 @@ public class LoanController {
         return toResponse(id, loan);
     }
 
+    // An approver says no and gives a reason
+    @PostMapping("/loans/{id}/reject")
+    public LoanResponse reject(@PathVariable String id, @RequestBody RejectRequest request) {
+        LoanService loan = find(id);
+        loan.reject(request.reason());
+        repository.save(loan);
+        return toResponse(id, loan);
+    }
+
     // The money is paid out and the repayment period starts
     @PostMapping("/loans/{id}/disburse")
     public LoanResponse disburse(@PathVariable String id) {
@@ -166,6 +178,7 @@ public class LoanController {
                 score != null ? score.score() : null,
                 score != null ? score.risk() : null,
                 List.copyOf(loan.approval().approvedBy()),
-                loan.approval().requiredApprovals());
+                loan.approval().requiredApprovals(),
+                loan.rejectionReason());
     }
 }

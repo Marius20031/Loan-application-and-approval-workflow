@@ -28,6 +28,7 @@ public class LoanService {
     private final ScoringStrategy scoring;
     private final Clock clock;
     private String id;
+    private String rejectionReason;
     private ScoreResult scoreResult;
     private java.time.Instant createdAt;
 
@@ -124,6 +125,25 @@ public class LoanService {
         if (scoreResult.risk() == RiskLevel.HIGH) {
             loan.moveTo(LoanStatus.REJECTED);
         }
+    }
+
+    /** The reason a person gave when they rejected the loan, or null. */
+    public String rejectionReason() {
+        return rejectionReason;
+    }
+
+    /** Puts back a reason that was saved earlier, for example after a restart. */
+    public void restoreRejectionReason(String reason) {
+        this.rejectionReason = reason;
+    }
+
+    // A person rejects the loan and says why. Only allowed before the approval is complete.
+    public void reject(String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("a reason is required");
+        }
+        loan.moveTo(LoanStatus.REJECTED);
+        this.rejectionReason = reason.trim();
     }
 
     // Step 3: approvers sign off; the loan is approved once enough have signed
