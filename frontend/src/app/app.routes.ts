@@ -1,22 +1,31 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './auth/auth-guard';
+import { customerGuard, staffGuard } from './auth/auth-guard';
 import { Login } from './login/login';
 import { Shell } from './shell/shell';
 
 export const routes: Routes = [
   { path: 'login', component: Login },
   {
-    // Everything except the login page needs a signed-in user.
-    // Pages are loaded on demand, so the first download stays small.
-    path: '',
+    // Bank employees: officers and approvers.
+    path: 'admin',
     component: Shell,
-    canActivate: [authGuard],
+    canActivate: [staffGuard],
+    data: { admin: true },
     children: [
-      { path: '', loadComponent: () => import('./home/home').then((m) => m.Home) },
       {
-        path: 'admin',
+        path: '',
         loadComponent: () => import('./admin/admin-home/admin-home').then((m) => m.AdminHome),
       },
+    ],
+  },
+  {
+    // Customers. Pages are loaded on demand, so the first download stays small.
+    path: '',
+    component: Shell,
+    canActivate: [customerGuard],
+    data: { admin: false },
+    children: [
+      { path: '', loadComponent: () => import('./home/home').then((m) => m.Home) },
       {
         path: 'loans/new',
         loadComponent: () => import('./loans/new-loan/new-loan').then((m) => m.NewLoan),

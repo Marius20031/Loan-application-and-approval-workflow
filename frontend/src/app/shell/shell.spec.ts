@@ -28,6 +28,18 @@ describe('Shell', () => {
     expect(page().querySelector('.user')?.textContent).toContain('alice');
   });
 
+  it('has a separate menu for the admin area', async () => {
+    expect(page().querySelector('.nav')?.textContent).toContain('New application');
+    expect(page().querySelector('.badge')).toBeNull();
+
+    fixture.componentRef.setInput('admin', true);
+    await fixture.whenStable();
+
+    expect(page().querySelector('.nav')?.textContent).not.toContain('New application');
+    expect(page().querySelector('.badge')?.textContent).toContain('Admin');
+    expect(page().querySelector('.logo')?.getAttribute('href')).toBe('/admin');
+  });
+
   it('signs out and goes back to the login page', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
 
