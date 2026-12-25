@@ -1,0 +1,21 @@
+:host {
+  padding: 0.3rem 0.9rem;
+  border-radius: 999px;
+  white-space: nowrap;
+  font-weight: 500;
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+}
+
+:host([data-status='APPROVED']),
+:host([data-status='DISBURSED']),
+:host([data-status='REPAYING']),
+:host([data-status='CLOSED']) {
+  background: var(--mat-sys-tertiary-container);
+  color: var(--mat-sys-on-tertiary-container);
+}
+
+:host([data-status='REJECTED']) {
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+}

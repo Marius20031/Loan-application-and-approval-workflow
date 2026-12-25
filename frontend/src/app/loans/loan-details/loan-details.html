@@ -17,9 +17,7 @@
       <h1>{{ current.amount | number: '1.0-2' }}</h1>
       <p class="reference">Reference {{ current.id }}</p>
     </div>
-    <span class="status" [attr.data-status]="current.status">{{
-      statusLabels[current.status]
-    }}</span>
+    <app-status-chip [status]="current.status" />
   </header>
 
   @if (current.status === 'REJECTED') {

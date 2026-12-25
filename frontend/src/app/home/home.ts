@@ -3,10 +3,11 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth-service';
+import { MyLoans } from '../loans/my-loans/my-loans';
 
-/** First page after sign-in: a greeting and how a loan moves through the workflow. */
+/** First page after sign-in: the customer's loans and how a loan moves through the workflow. */
 @Component({
-  imports: [RouterLink, MatButtonModule, MatIconModule],
+  imports: [RouterLink, MatButtonModule, MatIconModule, MyLoans],
   selector: 'app-home',
   styleUrl: './home.css',
   templateUrl: './home.html',

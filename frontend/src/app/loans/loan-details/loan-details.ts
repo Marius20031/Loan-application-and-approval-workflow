@@ -7,7 +7,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { catchError, of, throwError } from 'rxjs';
 import { LoanActions } from '../loan-actions/loan-actions';
-import { LoanService, LoanStatus, STATUS_LABELS } from '../loan-service';
+import { LoanService, LoanStatus } from '../loan-service';
+import { StatusChip } from '../status-chip/status-chip';
 
 const STEPS = ['Submitted', 'Documents checked', 'Scored', 'Approved', 'Disbursed'];
 
@@ -43,7 +44,7 @@ const HAS_SCHEDULE: LoanStatus[] = ['APPROVED', 'DISBURSED', 'REPAYING'];
  * Staff also get the action for the current step; customers only follow the status.
  */
 @Component({
-  imports: [DecimalPipe, RouterLink, MatButtonModule, MatIconModule, LoanActions],
+  imports: [DecimalPipe, RouterLink, MatButtonModule, MatIconModule, LoanActions, StatusChip],
   selector: 'app-loan-details',
   styleUrl: './loan-details.css',
   templateUrl: './loan-details.html',
@@ -67,7 +68,6 @@ export class LoanDetails {
         ),
   });
   protected readonly steps = STEPS;
-  protected readonly statusLabels = STATUS_LABELS;
   protected readonly whatNext = WHAT_NEXT;
   protected readonly hasSchedule = HAS_SCHEDULE;
 

@@ -1,0 +1,30 @@
+<h2>My loans</h2>
+
+@if (loans.error()) {
+  <div class="error" role="alert">
+    Could not load your loans.
+    <button mat-button type="button" (click)="loans.reload()">Try again</button>
+  </div>
+} @else if (!loans.hasValue()) {
+  <p class="muted">Loading your loans...</p>
+} @else if (loans.value().length === 0) {
+  <p class="muted empty">You have no loans yet. Your applications will appear here.</p>
+} @else {
+  <ul>
+    @for (loan of visible(); track loan.id) {
+      <li>
+        <a [routerLink]="['/loans', loan.id]">
+          <span class="amount">{{ loan.amount | number: '1.0-2' }}</span>
+          <span class="date">Applied {{ loan.createdAt | date: 'd MMM y' }}</span>
+          <app-status-chip [status]="loan.status" />
+          <mat-icon>chevron_right</mat-icon>
+        </a>
+      </li>
+    }
+  </ul>
+  @if (visible().length < loans.value().length) {
+    <button mat-button class="more" type="button" (click)="showAll.set(true)">
+      Show all {{ loans.value().length }} loans
+    </button>
+  }
+}
