@@ -26,20 +26,6 @@ h2 {
   justify-self: start;
 }
 
-.row {
-  display: flex;
-  align-items: flex-start;
-  gap: 1rem;
-}
-
-.row mat-form-field {
-  flex: 1;
-}
-
-.row button {
-  height: 56px;
-}
-
 .score {
   display: flex;
   align-items: center;

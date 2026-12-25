@@ -1,6 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
+import { AuthService } from '../../auth/auth-service';
 import { Loan, LoanService, LoanStatus } from '../loan-service';
 import { LoanActions } from './loan-actions';
 
@@ -8,6 +10,7 @@ describe('LoanActions', () => {
   let fixture: ComponentFixture<LoanActions>;
   const api = { checkDocuments: vi.fn(), score: vi.fn(), approve: vi.fn(), disburse: vi.fn() };
   const changed = vi.fn();
+  const role = signal('APPROVER');
 
   async function show(status: LoanStatus, amount = 25000) {
     fixture = TestBed.createComponent(LoanActions);
@@ -19,9 +22,13 @@ describe('LoanActions', () => {
   beforeEach(async () => {
     Object.values(api).forEach((fn) => fn.mockReset());
     changed.mockReset();
+    role.set('APPROVER');
     await TestBed.configureTestingModule({
       imports: [LoanActions],
-      providers: [{ provide: LoanService, useValue: api }],
+      providers: [
+        { provide: LoanService, useValue: api },
+        { provide: AuthService, useValue: { currentUser: signal('carol'), role } },
+      ],
     }).compileComponents();
   });
 
@@ -44,7 +51,9 @@ describe('LoanActions', () => {
   }
 
   it('checks the documents of a submitted loan', async () => {
-    api.checkDocuments.mockReturnValue(of({ id: 'abc', status: 'DOCUMENTS_CHECKED', amount: 25000 }));
+    api.checkDocuments.mockReturnValue(
+      of({ id: 'abc', status: 'DOCUMENTS_CHECKED', amount: 25000 }),
+    );
     await show('SUBMITTED');
 
     await click();
@@ -79,28 +88,44 @@ describe('LoanActions', () => {
     expect(page().querySelectorAll('mat-error').length).toBe(4);
   });
 
-  it('asks for a second approver when the first one is not enough', async () => {
+  it('approves as the signed-in user and asks for a second approver when the first one is not enough', async () => {
     api.approve.mockReturnValue(of({ id: 'abc', status: 'SCORED', amount: 25000 }));
     await show('SCORED');
 
-    await fill(['bob']);
+    await click();
 
-    expect(api.approve).toHaveBeenCalledWith('abc', 'bob');
-    expect(page().querySelector('.info')?.textContent).toContain('second, different approver');
-    // The cleared field is ready for the next approver, without an error message
-    expect(page().querySelector('input')?.value).toBe('');
-    expect(page().querySelector('mat-error')).toBeNull();
+    expect(api.approve).toHaveBeenCalledWith('abc', 'carol');
+    expect(page().querySelector('.info')?.textContent).toContain('A second approver must sign in');
+    // carol cannot approve twice
+    expect(page().querySelector('button')).toBeNull();
+  });
+
+  it('does not let an officer approve', async () => {
+    role.set('OFFICER');
+
+    await show('SCORED');
+
+    expect(page().querySelector('button')).toBeNull();
+    expect(page().querySelector('.info')?.textContent).toContain('Only an approver');
   });
 
   it('shows why an approval was refused', async () => {
     api.approve.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 409, error: { error: 'bob has already approved this loan' } })),
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { error: 'carol has already approved this loan' },
+          }),
+      ),
     );
     await show('SCORED');
 
-    await fill(['bob']);
+    await click();
 
-    expect(page().querySelector('.error')?.textContent).toContain('bob has already approved this loan');
+    expect(page().querySelector('.error')?.textContent).toContain(
+      'carol has already approved this loan',
+    );
     expect(changed).not.toHaveBeenCalled();
   });
 

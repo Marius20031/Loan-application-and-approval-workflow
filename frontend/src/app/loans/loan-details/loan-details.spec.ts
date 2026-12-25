@@ -1,7 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
+import { AuthService } from '../../auth/auth-service';
 import { Loan, LoanService } from '../loan-service';
 import { LoanDetails } from './loan-details';
 
@@ -20,7 +22,14 @@ describe('LoanDetails', () => {
     get.mockReset();
     await TestBed.configureTestingModule({
       imports: [LoanDetails],
-      providers: [provideRouter([]), { provide: LoanService, useValue: { get } }],
+      providers: [
+        provideRouter([]),
+        { provide: LoanService, useValue: { get } },
+        {
+          provide: AuthService,
+          useValue: { currentUser: signal('carol'), role: signal('APPROVER') },
+        },
+      ],
     }).compileComponents();
   });
 
@@ -45,6 +54,29 @@ describe('LoanDetails', () => {
     await open('abc');
 
     expect(stepClasses()).toEqual(['done', 'done', 'done', 'done', 'done']);
+  });
+
+  it('shows the actions to staff only', async () => {
+    get.mockReturnValue(of<Loan>({ id: 'abc', status: 'SUBMITTED', amount: 5000 }));
+
+    await open('abc', true);
+    expect(page().querySelector('app-loan-actions')).not.toBeNull();
+    expect(page().querySelector('.next-up')).toBeNull();
+
+    await open('abc');
+    expect(page().querySelector('app-loan-actions')).toBeNull();
+    expect(page().querySelector('.next-up')?.textContent).toContain('checking your documents');
+  });
+
+  it('lets the customer refresh the status', async () => {
+    get.mockReturnValueOnce(of<Loan>({ id: 'abc', status: 'SCORED', amount: 5000 }));
+    get.mockReturnValueOnce(of<Loan>({ id: 'abc', status: 'APPROVED', amount: 5000 }));
+    await open('abc');
+
+    page().querySelector<HTMLButtonElement>('.next-up button')!.click();
+    await fixture.whenStable();
+
+    expect(page().querySelector('.status')?.textContent).toContain('Approved');
   });
 
   it('explains when a loan was rejected', async () => {
