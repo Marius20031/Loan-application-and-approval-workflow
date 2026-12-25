@@ -44,7 +44,22 @@ export class LoanActions {
   protected readonly needsSecondApprover = signal(false);
 
   protected readonly user = this.auth.currentUser;
-  protected readonly canApprove = computed(() => this.auth.role() === 'APPROVER');
+  /** Why the signed-in user cannot act now, or null when the step is theirs. */
+  protected readonly waitingFor = computed(() => {
+    const officer = this.auth.role() === 'OFFICER';
+    // The person who prepares a loan is never the one who approves it
+    switch (this.loan().status) {
+      case 'SUBMITTED':
+      case 'DOCUMENTS_CHECKED':
+        return officer ? null : 'An officer has to do this step before the loan can be approved.';
+      case 'SCORED':
+        return officer
+          ? 'Your part is done. An approver has to sign in to approve this loan.'
+          : null;
+      default:
+        return null;
+    }
+  });
 
   protected readonly scoreForm = this.fb.group({
     monthlyIncome: this.amount([Validators.required, Validators.min(1)]),

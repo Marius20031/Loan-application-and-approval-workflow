@@ -12,40 +12,44 @@
       @case ('SUBMITTED') {
         <h2>Document check</h2>
         <p class="muted">An officer confirms that the applicant's documents are complete.</p>
-        <button mat-flat-button type="button" [disabled]="busy()" (click)="checkDocuments()">
-          <mat-icon>fact_check</mat-icon>
-          Mark documents as complete
-        </button>
+        @if (!waitingFor()) {
+          <button mat-flat-button type="button" [disabled]="busy()" (click)="checkDocuments()">
+            <mat-icon>fact_check</mat-icon>
+            Mark documents as complete
+          </button>
+        }
       }
       @case ('DOCUMENTS_CHECKED') {
         <h2>Credit scoring</h2>
         <p class="muted">Monthly figures of the applicant. A high risk score rejects the loan.</p>
-        <form class="grid" [formGroup]="scoreForm" (ngSubmit)="score()" novalidate>
-          <mat-form-field appearance="outline">
-            <mat-label>Monthly income</mat-label>
-            <input matInput type="number" min="1" formControlName="monthlyIncome" />
-            <mat-error>Enter an income greater than 0.</mat-error>
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>Monthly debt</mat-label>
-            <input matInput type="number" min="0" formControlName="monthlyDebt" />
-            <mat-error>Enter 0 or more.</mat-error>
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>Years employed</mat-label>
-            <input matInput type="number" min="0" formControlName="yearsEmployed" />
-            <mat-error>Enter 0 or more.</mat-error>
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>Missed payments</mat-label>
-            <input matInput type="number" min="0" formControlName="missedPayments" />
-            <mat-error>Enter 0 or more.</mat-error>
-          </mat-form-field>
-          <button mat-flat-button type="submit" [disabled]="busy()">
-            <mat-icon>insights</mat-icon>
-            Calculate score
-          </button>
-        </form>
+        @if (!waitingFor()) {
+          <form class="grid" [formGroup]="scoreForm" (ngSubmit)="score()" novalidate>
+            <mat-form-field appearance="outline">
+              <mat-label>Monthly income</mat-label>
+              <input matInput type="number" min="1" formControlName="monthlyIncome" />
+              <mat-error>Enter an income greater than 0.</mat-error>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Monthly debt</mat-label>
+              <input matInput type="number" min="0" formControlName="monthlyDebt" />
+              <mat-error>Enter 0 or more.</mat-error>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Years employed</mat-label>
+              <input matInput type="number" min="0" formControlName="yearsEmployed" />
+              <mat-error>Enter 0 or more.</mat-error>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Missed payments</mat-label>
+              <input matInput type="number" min="0" formControlName="missedPayments" />
+              <mat-error>Enter 0 or more.</mat-error>
+            </mat-form-field>
+            <button mat-flat-button type="submit" [disabled]="busy()">
+              <mat-icon>insights</mat-icon>
+              Calculate score
+            </button>
+          </form>
+        }
       }
       @case ('SCORED') {
         <h2>Approval</h2>
@@ -58,16 +62,11 @@
             <mat-icon>group</mat-icon>
             Your approval is recorded. A second approver must sign in and approve this loan too.
           </p>
-        } @else if (canApprove()) {
+        } @else if (!waitingFor()) {
           <button mat-flat-button type="button" [disabled]="busy()" (click)="approve()">
             <mat-icon>verified_user</mat-icon>
             Approve as {{ user() }}
           </button>
-        } @else {
-          <p class="info" role="status">
-            <mat-icon>lock</mat-icon>
-            Only an approver can approve this loan. You are signed in as an officer.
-          </p>
         }
       }
       @case ('APPROVED') {
@@ -88,6 +87,13 @@
         <h2>Repayment in progress</h2>
         <p class="muted">The money was paid out and the repayment period has started.</p>
       }
+    }
+
+    @if (waitingFor(); as message) {
+      <p class="info" role="status">
+        <mat-icon>hourglass_empty</mat-icon>
+        {{ message }}
+      </p>
     }
 
     @if (error(); as message) {
