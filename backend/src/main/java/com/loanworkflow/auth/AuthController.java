@@ -25,9 +25,12 @@ public class AuthController {
         if (request.username() == null || request.password() == null) {
             return ResponseEntity.badRequest().body(Map.of("error", "username and password required"));
         }
-        if (authService.checkLogin(request.username(), request.password())) {
-            return ResponseEntity.ok(Map.of("message", "user connected"));
-        }
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "invalid credentials"));
+        return authService.login(request.username(), request.password())
+                .map(user -> ResponseEntity.ok(Map.of(
+                        "message", "user connected",
+                        "username", user.name(),
+                        "role", user.role().name())))
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of("error", "invalid credentials")));
     }
 }
