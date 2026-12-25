@@ -80,7 +80,14 @@ public class DatabaseSeeder implements CommandLineRunner {
                 new UserEntity("alice", "password123_hash", Role.APPLICANT),
                 new UserEntity("bob", "password123_hash", Role.OFFICER),
                 new UserEntity("carol", "password123_hash", Role.APPROVER),
-                new UserEntity("dan", "password123_hash", Role.APPROVER)
+                new UserEntity("dan", "password123_hash", Role.APPROVER),
+                new UserEntity("marius", "marius_hash", Role.APPROVER),
+                new UserEntity("bogdan", "bogdan_hash", Role.APPROVER),
+                new UserEntity("cosmin", "cosmin_hash", Role.APPROVER),
+                new UserEntity("func", "func_hash", Role.OFFICER),
+                new UserEntity("user", "user_hash", Role.APPLICANT),
+                new UserEntity("mihai", "mihai_hash", Role.APPLICANT),
+                new UserEntity("andrei", "andrei_hash", Role.APPLICANT)
         );
 
         for (UserEntity user : defaultUsers) {
