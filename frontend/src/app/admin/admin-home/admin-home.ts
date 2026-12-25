@@ -34,14 +34,26 @@ export class AdminHome {
   });
 
   protected readonly tasks = [
-    { icon: 'folder_open', title: 'Documents', text: 'Check that the documents are complete.' },
+    {
+      icon: 'folder_open',
+      title: 'Documents',
+      text: 'An officer checks that the documents are complete.',
+    },
     {
       icon: 'speed',
       title: 'Scoring',
-      text: 'Enter income, debt and history. High risk is rejected.',
+      text: 'An officer enters income, debt and history. High risk is rejected.',
     },
-    { icon: 'verified_user', title: 'Approval', text: 'Two different approvers above 10,000.' },
-    { icon: 'payments', title: 'Disbursement', text: 'Pay out the money and start the repayment.' },
+    {
+      icon: 'verified_user',
+      title: 'Approval',
+      text: 'An approver decides. Above 10,000, two different approvers.',
+    },
+    {
+      icon: 'payments',
+      title: 'Disbursement',
+      text: 'An officer or an approver pays out the money.',
+    },
   ];
 
   protected open(): void {
