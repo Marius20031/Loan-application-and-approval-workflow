@@ -19,6 +19,13 @@ export interface Loan {
   id: string;
   status: LoanStatus;
   amount: number;
+  /** The fields below come with the list of loans and with every loan the backend returns. */
+  applicant?: string;
+  createdAt?: string;
+  score?: number | null;
+  risk?: RiskLevel | null;
+  approvedBy?: string[];
+  requiredApprovals?: number;
 }
 
 export interface CreditProfile {
@@ -69,6 +76,18 @@ export class LoanService {
 
   create(applicant: string, amount: number): Observable<Loan> {
     return this.http.post<Loan>('/api/loans', { applicant, amount });
+  }
+
+  /** The loans, newest first. Both filters are optional. */
+  list(filters: { status?: LoanStatus; applicant?: string } = {}): Observable<Loan[]> {
+    const params: Record<string, string> = {};
+    if (filters.status) {
+      params['status'] = filters.status;
+    }
+    if (filters.applicant) {
+      params['applicant'] = filters.applicant;
+    }
+    return this.http.get<Loan[]>('/api/loans', { params });
   }
 
   get(id: string): Observable<Loan> {

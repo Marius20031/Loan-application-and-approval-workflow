@@ -26,6 +26,19 @@ describe('LoanService', () => {
     req.flush({ id: 'abc', status: 'SUBMITTED', amount: 25000 });
   });
 
+  it('lists the loans with and without filters', () => {
+    service.list().subscribe();
+    const all = http.expectOne((r) => r.url === '/api/loans' && r.method === 'GET');
+    expect(all.request.params.keys()).toEqual([]);
+    all.flush([]);
+
+    service.list({ status: 'SCORED', applicant: 'alice' }).subscribe();
+    const some = http.expectOne((r) => r.url === '/api/loans' && r.method === 'GET');
+    expect(some.request.params.get('status')).toBe('SCORED');
+    expect(some.request.params.get('applicant')).toBe('alice');
+    some.flush([]);
+  });
+
   it('reads a loan by id', () => {
     service.get('abc').subscribe();
 
