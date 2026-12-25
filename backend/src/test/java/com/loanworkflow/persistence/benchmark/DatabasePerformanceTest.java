@@ -31,10 +31,10 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Benchmark tests measuring metrics from COMPARISON.md:
- * - Metric #6: Response time (mean, median, p95)
- * - Metric #7: Memory (heap usage before and after batch)
- * - Metric #8: Scalability (throughput and batch persistence)
+ * Benchmark tests for the database layer:
+ * - Response time (mean, median, p95)
+ * - Memory (heap usage before and after batch)
+ * - Scalability (throughput and batch persistence)
  */
 @DataJpaTest
 @ActiveProfiles("test")

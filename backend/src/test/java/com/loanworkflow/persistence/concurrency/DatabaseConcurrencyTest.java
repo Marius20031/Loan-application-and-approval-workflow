@@ -38,7 +38,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Concurrency tests validating Metric #5 (Concurrency) from COMPARISON.md.
+ * Concurrency tests for the database layer.
  * Verifies parallel loan creation, constraint enforcement under thread contention,
  * and data integrity across concurrent database transactions.
  */
