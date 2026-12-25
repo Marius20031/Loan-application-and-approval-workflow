@@ -3,6 +3,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { AuthService, LoginResponse } from './auth-service';
 
+const ALICE: LoginResponse = { message: 'user connected', username: 'alice', role: 'APPLICANT' };
+const CAROL: LoginResponse = { message: 'user connected', username: 'carol', role: 'APPROVER' };
+
 describe('AuthService', () => {
   let service: AuthService;
   let http: HttpTestingController;
@@ -24,9 +27,9 @@ describe('AuthService', () => {
     const req = http.expectOne('/api/login');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ username: 'alice', password: 'password123' });
-    req.flush({ message: 'user connected' });
+    req.flush(ALICE);
 
-    expect(response).toEqual({ message: 'user connected' });
+    expect(response).toEqual(ALICE);
   });
 
   it('reports wrong credentials as a 401 error', () => {
@@ -48,16 +51,29 @@ describe('AuthService', () => {
     expect(service.currentUser()).toBeNull();
 
     service.login('alice', 'password123').subscribe();
-    http.expectOne('/api/login').flush({ message: 'user connected' });
+    http.expectOne('/api/login').flush(ALICE);
     expect(service.currentUser()).toBe('alice');
+  });
+
+  it('sends customers to the home page and staff to the admin area', () => {
+    service.login('alice', 'password123').subscribe();
+    http.expectOne('/api/login').flush(ALICE);
+    expect(service.isStaff()).toBe(false);
+    expect(service.homeUrl()).toBe('/');
+
+    service.login('carol', 'password123').subscribe();
+    http.expectOne('/api/login').flush(CAROL);
+    expect(service.isStaff()).toBe(true);
+    expect(service.homeUrl()).toBe('/admin');
   });
 
   it('forgets the user on logout', () => {
     service.login('alice', 'password123').subscribe();
-    http.expectOne('/api/login').flush({ message: 'user connected' });
+    http.expectOne('/api/login').flush(ALICE);
 
     service.logout();
 
     expect(service.currentUser()).toBeNull();
+    expect(service.role()).toBeNull();
   });
 });

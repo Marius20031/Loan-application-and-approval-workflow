@@ -1,0 +1,16 @@
+<p class="role">{{ role() }}</p>
+<h1>Hello, {{ user() }}</h1>
+<p class="lead">Review loan applications and take them from submission to payout.</p>
+
+<h2>What the bank does for each loan</h2>
+<ul class="tasks">
+  @for (task of tasks; track task.title) {
+    <li>
+      <mat-icon>{{ task.icon }}</mat-icon>
+      <div>
+        <strong>{{ task.title }}</strong>
+        <span>{{ task.text }}</span>
+      </div>
+    </li>
+  }
+</ul>

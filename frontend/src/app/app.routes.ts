@@ -14,6 +14,10 @@ export const routes: Routes = [
     children: [
       { path: '', loadComponent: () => import('./home/home').then((m) => m.Home) },
       {
+        path: 'admin',
+        loadComponent: () => import('./admin/admin-home/admin-home').then((m) => m.AdminHome),
+      },
+      {
         path: 'loans/new',
         loadComponent: () => import('./loans/new-loan/new-loan').then((m) => m.NewLoan),
       },

@@ -1,0 +1,61 @@
+.role {
+  margin: 0 0 0.25rem;
+  font-weight: 500;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+h1 {
+  margin: 0;
+  font-family: var(--brand-serif);
+  font-size: 2.4rem;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--brand-navy);
+}
+
+.lead {
+  margin: 0.5rem 0 2.5rem;
+  font-size: 1.05rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+h2 {
+  margin: 0 0 1rem;
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+.tasks {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 8px;
+  background: var(--mat-sys-surface);
+  list-style: none;
+}
+
+.tasks li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+}
+
+.tasks li + li {
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.tasks mat-icon {
+  flex: none;
+  color: var(--brand-navy);
+}
+
+.tasks strong {
+  display: block;
+  font-weight: 500;
+}
+
+.tasks span {
+  font-size: 0.9rem;
+  color: var(--mat-sys-on-surface-variant);
+}

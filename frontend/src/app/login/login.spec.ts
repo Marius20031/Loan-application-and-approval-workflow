@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -8,12 +9,13 @@ import { Login } from './login';
 describe('Login', () => {
   let fixture: ComponentFixture<Login>;
   const login = vi.fn();
+  const homeUrl = signal('/');
 
   beforeEach(async () => {
     login.mockReset();
     await TestBed.configureTestingModule({
       imports: [Login],
-      providers: [provideRouter([]), { provide: AuthService, useValue: { login } }],
+      providers: [provideRouter([]), { provide: AuthService, useValue: { login, homeUrl } }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(Login);
@@ -39,14 +41,15 @@ describe('Login', () => {
     expect(page().querySelectorAll('mat-error').length).toBe(2);
   });
 
-  it('goes to the home page after a successful login', async () => {
+  it.each(['/', '/admin'])('goes to %s when that is the home page of the user', async (url) => {
+    homeUrl.set(url);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     login.mockReturnValue(of({ message: 'user connected' }));
 
     await submit('alice', 'password123');
 
     expect(login).toHaveBeenCalledWith('alice', 'password123');
-    expect(navigate).toHaveBeenCalledWith('/');
+    expect(navigate).toHaveBeenCalledWith(url);
   });
 
   it('shows an error for wrong credentials', async () => {
