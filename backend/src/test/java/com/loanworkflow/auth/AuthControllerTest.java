@@ -26,7 +26,16 @@ class AuthControllerTest {
     void connected() throws Exception {
         login("{\"username\":\"alice\",\"password\":\"password123\"}")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("user connected"));
+                .andExpect(jsonPath("$.message").value("user connected"))
+                .andExpect(jsonPath("$.username").value("alice"))
+                .andExpect(jsonPath("$.role").value("APPLICANT"));
+    }
+
+    @Test
+    void approverRole() throws Exception {
+        login("{\"username\":\"carol\",\"password\":\"password123\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("APPROVER"));
     }
 
     @Test
