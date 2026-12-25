@@ -14,7 +14,9 @@
           <dt>Amount</dt>
           <dd>{{ loan.amount | number: '1.0-2' }}</dd>
           <dt>Status</dt>
-          <dd><span class="status">{{ statusLabels[loan.status] }}</span></dd>
+          <dd>
+            <span class="status">{{ statusLabels[loan.status] }}</span>
+          </dd>
         </dl>
 
         <div class="done-actions">
@@ -32,7 +34,7 @@
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
         <mat-form-field appearance="outline">
           <mat-label>Applicant</mat-label>
-          <input matInput formControlName="applicant" autocomplete="name" />
+          <input matInput formControlName="applicant" readonly />
           <mat-error>Applicant is required.</mat-error>
         </mat-form-field>
 

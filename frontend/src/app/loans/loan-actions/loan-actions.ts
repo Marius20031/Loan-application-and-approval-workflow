@@ -1,7 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import {
-  FormGroupDirective,
   NonNullableFormBuilder,
   ReactiveFormsModule,
   ValidatorFn,
@@ -13,9 +12,10 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { Observable, finalize } from 'rxjs';
+import { AuthService } from '../../auth/auth-service';
 import { CreditProfile, Loan, LoanService, ScoreResult, errorMessage } from '../loan-service';
 
-/** The action for the loan's current step: check documents, score, approve or disburse. */
+/** For staff: the action for the loan's current step (documents, scoring, approval, payout). */
 @Component({
   imports: [
     ReactiveFormsModule,
@@ -32,6 +32,7 @@ import { CreditProfile, Loan, LoanService, ScoreResult, errorMessage } from '../
 export class LoanActions {
   private readonly loans = inject(LoanService);
   private readonly fb = inject(NonNullableFormBuilder);
+  private readonly auth = inject(AuthService);
 
   readonly loan = input.required<Loan>();
   /** Emits the loan after every step, so the page can show the new status. */
@@ -42,13 +43,15 @@ export class LoanActions {
   protected readonly scoreResult = signal<ScoreResult | null>(null);
   protected readonly needsSecondApprover = signal(false);
 
+  protected readonly user = this.auth.currentUser;
+  protected readonly canApprove = computed(() => this.auth.role() === 'APPROVER');
+
   protected readonly scoreForm = this.fb.group({
     monthlyIncome: this.amount([Validators.required, Validators.min(1)]),
     monthlyDebt: this.amount([Validators.required, Validators.min(0)]),
     yearsEmployed: this.amount([Validators.required, Validators.min(0)]),
     missedPayments: this.amount([Validators.required, Validators.min(0)]),
   });
-  protected readonly approveForm = this.fb.group({ approver: ['', Validators.required] });
 
   protected checkDocuments(): void {
     this.run(this.loans.checkDocuments(this.loan().id), (loan) => this.changed.emit(loan));
@@ -66,17 +69,10 @@ export class LoanActions {
     });
   }
 
-  protected approve(form: FormGroupDirective): void {
-    if (this.approveForm.invalid) {
-      this.approveForm.markAllAsTouched();
-      return;
-    }
-    const { approver } = this.approveForm.getRawValue();
-    this.run(this.loans.approve(this.loan().id, approver.trim()), (loan) => {
+  protected approve(): void {
+    this.run(this.loans.approve(this.loan().id, this.user()!), (loan) => {
       // Above 10,000 the first approval keeps the loan SCORED until a second approver signs
       this.needsSecondApprover.set(loan.status === 'SCORED');
-      // resetForm also clears the "submitted" state, so the empty field is not shown as an error
-      form.resetForm();
       this.changed.emit(loan);
     });
   }

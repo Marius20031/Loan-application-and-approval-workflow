@@ -56,26 +56,19 @@
         @if (needsSecondApprover()) {
           <p class="info" role="status">
             <mat-icon>group</mat-icon>
-            First approval recorded. A second, different approver must also approve.
+            Your approval is recorded. A second approver must sign in and approve this loan too.
+          </p>
+        } @else if (canApprove()) {
+          <button mat-flat-button type="button" [disabled]="busy()" (click)="approve()">
+            <mat-icon>verified_user</mat-icon>
+            Approve as {{ user() }}
+          </button>
+        } @else {
+          <p class="info" role="status">
+            <mat-icon>lock</mat-icon>
+            Only an approver can approve this loan. You are signed in as an officer.
           </p>
         }
-        <form
-          class="row"
-          #approveDirective="ngForm"
-          [formGroup]="approveForm"
-          (ngSubmit)="approve(approveDirective)"
-          novalidate
-        >
-          <mat-form-field appearance="outline">
-            <mat-label>Approver</mat-label>
-            <input matInput formControlName="approver" />
-            <mat-error>Approver is required.</mat-error>
-          </mat-form-field>
-          <button mat-flat-button type="submit" [disabled]="busy()">
-            <mat-icon>verified_user</mat-icon>
-            Approve
-          </button>
-        </form>
       }
       @case ('APPROVED') {
         <h2>Disbursement</h2>
@@ -87,7 +80,9 @@
       }
       @case ('REJECTED') {
         <h2>No further steps</h2>
-        <p class="muted">A rejected loan cannot continue. The applicant can submit a new application.</p>
+        <p class="muted">
+          A rejected loan cannot continue. The applicant can submit a new application.
+        </p>
       }
       @default {
         <h2>Repayment in progress</h2>

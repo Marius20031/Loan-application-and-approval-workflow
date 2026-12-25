@@ -131,6 +131,22 @@ h1 {
   color: var(--brand-navy);
 }
 
+.next-up {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 8px;
+  background: var(--mat-sys-surface);
+}
+
+.next-up p {
+  margin: 0;
+}
+
 .rejected,
 .error {
   display: flex;

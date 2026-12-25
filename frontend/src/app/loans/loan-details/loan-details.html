@@ -44,7 +44,22 @@
     </ol>
   }
 
-  <app-loan-actions [loan]="current" (changed)="loan.set($event)" />
+  @if (admin()) {
+    <app-loan-actions [loan]="current" (changed)="loan.set($event)" />
+  } @else {
+    <div class="next-up">
+      <p>{{ whatNext[current.status] }}</p>
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="loan.isLoading()"
+        (click)="loan.reload()"
+      >
+        <mat-icon>refresh</mat-icon>
+        Refresh status
+      </button>
+    </div>
+  }
 } @else {
   <div class="not-found">
     <h1>Loan not found</h1>

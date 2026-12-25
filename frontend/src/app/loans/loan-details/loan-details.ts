@@ -23,7 +23,22 @@ const REACHED: Record<LoanStatus, number> = {
   REJECTED: -1,
 };
 
-/** One loan: amount, status, progress through the workflow and the next action. */
+// What the customer reads under the step bar
+const WHAT_NEXT: Record<LoanStatus, string> = {
+  SUBMITTED: 'We received your application and are checking your documents.',
+  DOCUMENTS_CHECKED: 'Your documents are complete. Next, we calculate your credit score.',
+  SCORED: 'Your credit score is ready. The loan is waiting for approval.',
+  APPROVED: 'Your loan is approved. The money will be paid out next.',
+  DISBURSED: 'The money was paid out.',
+  REPAYING: 'The money was paid out and the repayment period has started.',
+  CLOSED: 'This loan is closed.',
+  REJECTED: 'You can submit a new application at any time.',
+};
+
+/**
+ * One loan: amount, status and progress through the workflow.
+ * Staff also get the action for the current step; customers only follow the status.
+ */
 @Component({
   imports: [DecimalPipe, RouterLink, MatButtonModule, MatIconModule, LoanActions],
   selector: 'app-loan-details',
@@ -50,6 +65,7 @@ export class LoanDetails {
   });
   protected readonly steps = STEPS;
   protected readonly statusLabels = STATUS_LABELS;
+  protected readonly whatNext = WHAT_NEXT;
 
   protected stepState(index: number, status: LoanStatus): 'done' | 'next' | 'todo' {
     const reached = REACHED[status];
