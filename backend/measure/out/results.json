@@ -1,0 +1,123 @@
+{
+  "machine": {
+    "os": "macOS-15.7.9-arm64-arm-64bit",
+    "python": "3.9.6"
+  },
+  "size": [
+    {
+      "Group": "patterns",
+      "Files": "25",
+      "Lines": "685",
+      "Lines of code": "514",
+      "Largest file (lines of code)": "PatternsLoanEngine.java (101)"
+    },
+    {
+      "Group": "naive",
+      "Files": "1",
+      "Lines": "290",
+      "Lines of code": "261",
+      "Largest file (lines of code)": "NaiveLoanEngine.java (261)"
+    },
+    {
+      "Group": "shared",
+      "Files": "6",
+      "Lines": "171",
+      "Lines of code": "114",
+      "Largest file (lines of code)": "LoanController.java (61)"
+    },
+    {
+      "Group": "document rules",
+      "Files": "11",
+      "Lines": "418",
+      "Lines of code": "292",
+      "Largest file (lines of code)": "DocumentCheckService.java (74)"
+    },
+    {
+      "Group": "excluded",
+      "Files": "13",
+      "Lines": "861",
+      "Lines of code": "656",
+      "Largest file (lines of code)": "LoanApplicationEntity.java (165)"
+    }
+  ],
+  "correctness": {
+    "passed": true,
+    "tests": 0
+  },
+  "concurrency": [
+    {
+      "Variant": "patterns",
+      "Loans done": "10000",
+      "Wrong status": "0",
+      "Errors": "0",
+      "Time (ms)": "80",
+      "Notifications counted": "50000",
+      "Expected": "50000"
+    },
+    {
+      "Variant": "naive",
+      "Loans done": "10000",
+      "Wrong status": "0",
+      "Errors": "0",
+      "Time (ms)": "55",
+      "Notifications counted": "33838",
+      "Expected": "50000"
+    }
+  ],
+  "time": [
+    {
+      "Variant": "patterns",
+      "Mean": "1.7",
+      "Median": "1.7",
+      "Slowest run": "1.9",
+      "Fastest run": "1.4"
+    },
+    {
+      "Variant": "naive",
+      "Mean": "1.8",
+      "Median": "1.7",
+      "Slowest run": "2.2",
+      "Fastest run": "1.6"
+    }
+  ],
+  "memory": [
+    {
+      "Variant": "patterns",
+      "Heap before (MB)": "23.4",
+      "Heap after (MB)": "27.6",
+      "KB per loan": "0.43"
+    },
+    {
+      "Variant": "naive",
+      "Heap before (MB)": "10.6",
+      "Heap after (MB)": "13.2",
+      "KB per loan": "0.26"
+    }
+  ],
+  "scalability": [
+    {
+      "Variant": "patterns",
+      "Loans": "10000",
+      "Total (ms)": "7",
+      "Per loan (us)": "0.7"
+    },
+    {
+      "Variant": "patterns",
+      "Loans": "100000",
+      "Total (ms)": "106",
+      "Per loan (us)": "1.1"
+    },
+    {
+      "Variant": "naive",
+      "Loans": "10000",
+      "Total (ms)": "13",
+      "Per loan (us)": "1.4"
+    },
+    {
+      "Variant": "naive",
+      "Loans": "100000",
+      "Total (ms)": "139",
+      "Per loan (us)": "1.4"
+    }
+  ]
+}

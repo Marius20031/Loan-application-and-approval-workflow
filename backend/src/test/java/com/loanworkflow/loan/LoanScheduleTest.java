@@ -5,12 +5,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.context.annotation.Import;
 
-@WebMvcTest(LoanController.class)
-@Import({InMemoryLoanRepository.class, ApiExceptionHandler.class})
-class LoanScheduleTest extends LoanApiTestBase {
+abstract class LoanScheduleTest extends LoanApiTestBase {
 
     // Loans over 10,000 need two different approvers, so both sign here
     private String approvedLoan(String amount) throws Exception {
@@ -38,6 +34,20 @@ class LoanScheduleTest extends LoanApiTestBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].principal").value(1000.0))
                 .andExpect(jsonPath("$[0].interest").value(120.0))
+                .andExpect(jsonPath("$[11].remainingBalance").value(0));
+    }
+
+    @Test
+    void bulletPaysOnlyInterestUntilTheLastInstallment() throws Exception {
+        mvc.perform(get(approvedLoan("12000") + "/schedule?method=bullet&rate=12&months=12"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(12))
+                .andExpect(jsonPath("$[0].principal").value(0))
+                .andExpect(jsonPath("$[0].interest").value(120.0))
+                .andExpect(jsonPath("$[0].remainingBalance").value(12000.0))
+                .andExpect(jsonPath("$[10].principal").value(0))
+                .andExpect(jsonPath("$[11].principal").value(12000.0))
+                .andExpect(jsonPath("$[11].payment").value(12120.0))
                 .andExpect(jsonPath("$[11].remainingBalance").value(0));
     }
 
