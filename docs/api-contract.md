@@ -16,11 +16,9 @@ What the backend and the frontend agreed to send each other. The frontend builds
 
 1. Take the first item that is "To do" on your side and whose "Start after" is met. One item per pull request.
 2. Build exactly what is written here: the same paths, field names and status codes.
-3. In the backend, `loan.variant` picks one of two engines. Add new loan operations to `LoanEngine` and to **both** `PatternsLoanEngine` and `NaiveLoanEngine`. Test them over HTTP and include the test class in `EngineContractTest`, so it runs on both.
+3. In the backend, add new loan operations to `LoanController` and `LoanService`, and test them over HTTP.
 4. Set your side of the item to "Done" in the same pull request.
 5. If something here does not fit, change this file in a pull request and tell the other side. Do not build something different from what is written.
-
-Changing the engines also changes the results in `COMPARISON.md` (lines of code, complexity, memory). Run the measurements again before presenting them.
 
 ## Rules for every endpoint
 
@@ -53,7 +51,7 @@ Changing the engines also changes the results in `COMPARISON.md` (lines of code,
 
 "The loan" is `id`, `status` and `amount` today. Item 1 adds to it.
 
-To decide: what happens to a loan on hold? In `PatternsLoanEngine` it can be scored again, which releases it. `NaiveLoanEngine` refuses that, so the loan stays on hold forever. The frontend will not show a hold button until both do the same.
+To decide: what happens to a loan on hold, and which operation releases it? The frontend will not show a hold button until this is agreed.
 
 ## 1. More fields on a loan
 
@@ -80,9 +78,7 @@ Every endpoint that returns the loan returns this:
 - `requiredApprovals` is 1 up to and including 10,000, and 2 above.
 - `POST /loans/{id}/score` keeps its own answer.
 
-Watch out in `NaiveLoanEngine`: `score` is an `int`, so it is 0 instead of `null` before scoring, and `approvers` is a `HashSet`, which does not keep the order.
-
-**Done when** tests on both engines cover a new loan, a scored loan, and a loan above 10,000 with one approval.
+**Done when** tests cover a new loan, a scored loan, and a loan above 10,000 with one approval.
 
 ## 2. List of loans
 
@@ -96,7 +92,7 @@ Watch out in `NaiveLoanEngine`: `score` is an `int`, so it is 0 instead of `null
 
 `LoanRepository` has no method that lists loans yet. The JPA adapter from #38 implements the same interface, so it needs the new method too.
 
-**Done when** tests on both engines cover no filter, each filter, both together, the order, an empty list and an unknown status.
+**Done when** tests cover no filter, each filter, both together, the order, an empty list and an unknown status.
 
 ## 3. Status history
 
@@ -113,9 +109,9 @@ Watch out in `NaiveLoanEngine`: `score` is an `int`, so it is 0 instead of `null
 
 - Oldest first. Submitting the loan is not a change, so a new loan returns `[]`.
 - A first approval that is not enough does not change the status, so it is not in the list.
-- A high risk score gives two entries: `DOCUMENTS_CHECKED` to `SCORED`, then `SCORED` to `REJECTED`. `PatternsLoanEngine` does this already. `NaiveLoanEngine` records one, straight to `REJECTED`, so it has to change together with `NaiveHistoryTest`, which expects one.
+- A high risk score gives two entries: `DOCUMENTS_CHECKED` to `SCORED`, then `SCORED` to `REJECTED`.
 
-**Done when** tests on both engines cover a new loan, a loan after two steps, a rejected loan, and an unknown id (404).
+**Done when** tests cover a new loan, a loan after two steps, a rejected loan, and an unknown id (404).
 
 ## 4. Sessions and roles
 
@@ -155,5 +151,4 @@ Not agreed yet. This is a starting point for the discussion.
 To decide:
 
 - Where are the files stored? `DocumentEntity` only has the file name and hash.
-- Does the naive engine get this too?
 - Who sets the expiry date of a document?
