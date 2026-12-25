@@ -12,7 +12,7 @@ application -> document check -> credit scoring -> approval -> disbursement -> r
 ## Backend features
 Java 21 + Spring Boot (Maven), in `backend/`.
 
-- **Login**: `POST /login` checks a username and password and returns the username and role, or 401. Demo users, all with password `password123`: `alice` (APPLICANT), `bob` (OFFICER), `carol` and `dan` (APPROVER).
+- **Login**: `POST /login` checks a username and password and returns the username and role, or 401. Demo users: `alice` (APPLICANT), `bob` (OFFICER), `carol` and `dan` (APPROVER), all with password `password123`; `marius`, `bogdan` and `cosmin` (APPROVER), `func` (OFFICER), and `user`, `mihai` and `andrei` (APPLICANT), each with their own name as password.
 - **Create and read a loan**: `POST /loans` takes an applicant and an amount, saves the loan and returns 201 with an id and status `SUBMITTED`. `GET /loans/{id}` returns it, or 404. Missing applicant or an amount <= 0 returns 400. Loans are kept in memory for now.
 - **Loan flow over HTTP**: `POST /loans/{id}/documents`, `POST /loans/{id}/score` (body: income, debt, years employed, missed payments; HIGH risk is rejected), `POST /loans/{id}/approve` (body: approver), `POST /loans/{id}/disburse`. A step in the wrong order returns 409.
 - **Repayment schedule**: `GET /loans/{id}/schedule?method=annuity|fixed-principal&rate=12&months=12` for an approved loan.

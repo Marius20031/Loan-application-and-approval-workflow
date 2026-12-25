@@ -28,11 +28,14 @@ class DatabaseSeederTest {
 
         seeder.run();
 
-        assertEquals(4, userRepository.count());
+        assertEquals(11, userRepository.count());
         assertTrue(userRepository.existsByUsername("alice"));
         assertTrue(userRepository.existsByUsername("bob"));
         assertTrue(userRepository.existsByUsername("carol"));
         assertTrue(userRepository.existsByUsername("dan"));
+        assertTrue(userRepository.existsByUsername("marius"));
+        assertTrue(userRepository.existsByUsername("andrei"));
+        assertTrue(userRepository.existsByUsername("func"));
 
         assertEquals(6, loanApplicationRepository.count());
         assertEquals(1, loanApplicationRepository.findByStatus(LoanStatus.SUBMITTED).size());

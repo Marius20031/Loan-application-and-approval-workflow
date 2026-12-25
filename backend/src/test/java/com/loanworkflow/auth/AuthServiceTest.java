@@ -22,6 +22,18 @@ class AuthServiceTest {
         assertEquals(Optional.of(new User(username, role)), service.login(username, "password123"));
     }
 
+    @ParameterizedTest
+    @CsvSource({"marius, APPROVER", "bogdan, APPROVER", "cosmin, APPROVER", "func, OFFICER",
+            "user, APPLICANT", "mihai, APPLICANT", "andrei, APPLICANT"})
+    void teamUsersLogInWithTheirNameAsPassword(String username, Role role) {
+        assertEquals(Optional.of(new User(username, role)), service.login(username, username));
+    }
+
+    @Test
+    void teamUserCannotUseTheSharedDemoPassword() {
+        assertTrue(service.login("marius", "password123").isEmpty());
+    }
+
     @Test
     void wrongPassword() {
         assertTrue(service.login("alice", "nope").isEmpty());
