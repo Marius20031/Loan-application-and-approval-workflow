@@ -1,0 +1,107 @@
+<a mat-button class="back" [routerLink]="['/loans', id()]">
+  <mat-icon>arrow_back</mat-icon>
+  Back to the loan
+</a>
+
+<h1>Repayment schedule</h1>
+<p class="lead">
+  See what you pay every month. Change the interest rate and the period to compare.
+</p>
+
+<form class="terms" [formGroup]="form" (ngSubmit)="calculate()" novalidate>
+  <mat-button-toggle-group
+    formControlName="method"
+    aria-label="Repayment method"
+    (change)="calculate()"
+  >
+    <mat-button-toggle value="annuity">Equal payments</mat-button-toggle>
+    <mat-button-toggle value="fixed-principal">Decreasing payments</mat-button-toggle>
+  </mat-button-toggle-group>
+
+  <div class="fields">
+    <mat-form-field appearance="outline">
+      <mat-label>Interest rate per year</mat-label>
+      <input matInput type="number" min="0" max="100" step="0.1" formControlName="rate" />
+      <span matTextSuffix>%</span>
+      <mat-error>Enter a rate from 0 to 100.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Number of months</mat-label>
+      <input matInput type="number" min="1" max="360" formControlName="months" />
+      <mat-error>Enter whole months, from 1 to 360.</mat-error>
+    </mat-form-field>
+    <button mat-flat-button type="submit" [disabled]="loading()">Calculate</button>
+  </div>
+</form>
+
+@if (error(); as message) {
+  <p class="error" role="alert">
+    <mat-icon>error</mat-icon>
+    {{ message }}
+  </p>
+}
+
+@if (plan(); as current) {
+  <dl class="summary">
+    @if (current.method === 'annuity') {
+      <div>
+        <dt>Monthly payment</dt>
+        <dd>{{ summary().first | number: '1.2-2' }}</dd>
+      </div>
+    } @else {
+      <div>
+        <dt>First payment</dt>
+        <dd>{{ summary().first | number: '1.2-2' }}</dd>
+        <dd class="note">down to {{ summary().last | number: '1.2-2' }} in the last month</dd>
+      </div>
+    }
+    <div>
+      <dt>Total interest</dt>
+      <dd>{{ summary().interest | number: '1.2-2' }}</dd>
+    </div>
+    <div>
+      <dt>Total to pay</dt>
+      <dd>{{ summary().total | number: '1.2-2' }}</dd>
+    </div>
+  </dl>
+
+  <div class="table" tabindex="0" role="region" aria-labelledby="schedule-caption">
+    <table>
+      <caption id="schedule-caption">
+        {{
+          current.method === 'annuity' ? 'Equal payments' : 'Decreasing payments'
+        }}
+        at
+        {{
+          current.rate
+        }}% a year,
+        {{
+          current.months
+        }}
+        {{
+          current.months === 1 ? 'month' : 'months'
+        }}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Month</th>
+          <th scope="col">Payment</th>
+          <th scope="col">Principal</th>
+          <th scope="col">Interest</th>
+          <th scope="col">Left to pay</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of current.installments; track row.number) {
+          <tr>
+            <th scope="row">{{ row.number }}</th>
+            <td class="payment">{{ row.payment | number: '1.2-2' }}</td>
+            <td>{{ row.principal | number: '1.2-2' }}</td>
+            <td>{{ row.interest | number: '1.2-2' }}</td>
+            <td>{{ row.remainingBalance | number: '1.2-2' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

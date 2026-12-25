@@ -35,6 +35,9 @@ const WHAT_NEXT: Record<LoanStatus, string> = {
   REJECTED: 'You can submit a new application at any time.',
 };
 
+// The backend only calculates a schedule for these
+const HAS_SCHEDULE: LoanStatus[] = ['APPROVED', 'DISBURSED', 'REPAYING'];
+
 /**
  * One loan: amount, status and progress through the workflow.
  * Staff also get the action for the current step; customers only follow the status.
@@ -66,6 +69,7 @@ export class LoanDetails {
   protected readonly steps = STEPS;
   protected readonly statusLabels = STATUS_LABELS;
   protected readonly whatNext = WHAT_NEXT;
+  protected readonly hasSchedule = HAS_SCHEDULE;
 
   protected stepState(index: number, status: LoanStatus): 'done' | 'next' | 'todo' {
     const reached = REACHED[status];

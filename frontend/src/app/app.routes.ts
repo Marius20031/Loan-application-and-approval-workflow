@@ -36,6 +36,11 @@ export const routes: Routes = [
         loadComponent: () => import('./loans/new-loan/new-loan').then((m) => m.NewLoan),
       },
       {
+        path: 'loans/:id/schedule',
+        loadComponent: () =>
+          import('./loans/repayment-schedule/repayment-schedule').then((m) => m.RepaymentSchedule),
+      },
+      {
         path: 'loans/:id',
         loadComponent: () => import('./loans/loan-details/loan-details').then((m) => m.LoanDetails),
       },
