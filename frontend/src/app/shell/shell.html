@@ -1,11 +1,24 @@
-<mat-toolbar class="topbar">
-  <a class="logo" routerLink="/">
+<mat-toolbar class="topbar" [class.admin]="admin()">
+  <a class="logo" [routerLink]="admin() ? '/admin' : '/'" aria-label="Loan Workflow home">
     <mat-icon>account_balance</mat-icon>
-    <span>Loan Workflow</span>
+    <span class="name">Loan Workflow</span>
+    @if (admin()) {
+      <span class="badge">Admin</span>
+    }
   </a>
 
   <nav class="nav">
-    <a mat-button routerLink="/loans/new" routerLinkActive="active">New application</a>
+    @if (admin()) {
+      <a
+        mat-button
+        routerLink="/admin"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        >Overview</a
+      >
+    } @else {
+      <a mat-button routerLink="/loans/new" routerLinkActive="active">New application</a>
+    }
   </nav>
 
   <span class="spacer"></span>

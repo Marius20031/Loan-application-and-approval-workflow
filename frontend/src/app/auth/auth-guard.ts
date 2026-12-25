@@ -2,8 +2,17 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from './auth-service';
 
-/** Pages behind this guard need a signed-in user; everyone else is sent to /login. */
-export const authGuard: CanActivateFn = () => {
-  const signedIn = inject(AuthService).currentUser() !== null;
-  return signedIn || inject(Router).createUrlTree(['/login']);
-};
+/** Opens the page for one side only; the others go to their own home page or to /login. */
+function sideGuard(side: 'customer' | 'staff'): CanActivateFn {
+  return () => {
+    const auth = inject(AuthService);
+    const router = inject(Router);
+    if (auth.currentUser() === null) {
+      return router.createUrlTree(['/login']);
+    }
+    return auth.isStaff() === (side === 'staff') || router.parseUrl(auth.homeUrl());
+  };
+}
+
+export const customerGuard = sideGuard('customer');
+export const staffGuard = sideGuard('staff');
