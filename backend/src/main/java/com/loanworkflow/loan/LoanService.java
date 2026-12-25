@@ -29,6 +29,7 @@ public class LoanService {
     private final Clock clock;
     private String id;
     private ScoreResult scoreResult;
+    private java.time.Instant createdAt;
 
     public LoanService(
             LoanApplication loan,
@@ -42,6 +43,7 @@ public class LoanService {
         this.amount = amount;
         this.scoring = scoring;
         this.clock = clock;
+        this.createdAt = clock.instant();
     }
 
     public LoanService(User applicant, BigDecimal amount, ScoringStrategy scoring, Clock clock) {
@@ -56,6 +58,15 @@ public class LoanService {
 
     public String id() {
         return id;
+    }
+
+    /** When the loan was created. */
+    public java.time.Instant createdAt() {
+        return createdAt != null ? createdAt : clock.instant();
+    }
+
+    public void setCreatedAt(java.time.Instant createdAt) {
+        this.createdAt = createdAt;
     }
 
     public void setId(String id) {
@@ -84,6 +95,11 @@ public class LoanService {
 
     public ScoreResult scoreResult() {
         return scoreResult;
+    }
+
+    /** Puts back a score that was saved earlier, for example after a restart. */
+    public void restoreScore(ScoreResult saved) {
+        this.scoreResult = saved;
     }
 
     // Step 1: an officer confirms the documents are complete

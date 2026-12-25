@@ -14,6 +14,7 @@ import com.loanworkflow.approval.User;
 import com.loanworkflow.loan.LoanApplication;
 import com.loanworkflow.loan.LoanRepository;
 import com.loanworkflow.loan.LoanService;
+import com.loanworkflow.loan.LoanStatus;
 import com.loanworkflow.loan.StatusChange;
 import com.loanworkflow.persistence.entity.ApprovalRecordEntity;
 import com.loanworkflow.persistence.entity.LoanApplicationEntity;
@@ -22,6 +23,7 @@ import com.loanworkflow.persistence.entity.UserEntity;
 import com.loanworkflow.persistence.repository.LoanApplicationRepository;
 import com.loanworkflow.persistence.repository.UserRepository;
 import com.loanworkflow.scoring.RuleBasedScoringStrategy;
+import com.loanworkflow.scoring.ScoreResult;
 import com.loanworkflow.scoring.ScoringStrategy;
 
 import org.springframework.context.annotation.Primary;
@@ -77,6 +79,10 @@ public class JpaLoanRepositoryAdapter implements LoanRepository {
 
         entity.setAmount(loan.amount());
         entity.setStatus(loan.loan().status());
+        if (loan.scoreResult() != null) {
+            entity.setScore(loan.scoreResult().score());
+            entity.setRisk(loan.scoreResult().risk());
+        }
 
         if (loan.approval() != null) {
             int seq = entity.getApprovals().size() + 1;
@@ -129,6 +135,17 @@ public class JpaLoanRepositoryAdapter implements LoanRepository {
         return loanApplicationRepository.findById(id).map(this::reconstructLoanService);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<LoanService> findAll(LoanStatus status, String applicant) {
+        return loanApplicationRepository.search(status, applicant).stream()
+                .map(entity -> {
+                    LoanService cached = activeLoans.get(entity.getId());
+                    return cached != null ? cached : reconstructLoanService(entity);
+                })
+                .toList();
+    }
+
     /**
      * Clears the in-memory identity map cache.
      */
@@ -166,6 +183,10 @@ public class JpaLoanRepositoryAdapter implements LoanRepository {
                 clock
         );
         loanService.setId(entity.getId());
+        loanService.setCreatedAt(entity.getCreatedAt());
+        if (entity.getScore() != null && entity.getRisk() != null) {
+            loanService.restoreScore(new ScoreResult(entity.getScore(), entity.getRisk()));
+        }
         activeLoans.put(entity.getId(), loanService);
         return loanService;
     }

@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import com.loanworkflow.loan.LoanStatus;
 import com.loanworkflow.loan.LoanType;
+import com.loanworkflow.scoring.RiskLevel;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -45,6 +46,13 @@ public class LoanApplicationEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", length = 30, nullable = false)
     private LoanStatus status = LoanStatus.SUBMITTED;
+
+    @Column(name = "score")
+    private Integer score;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "risk", length = 10)
+    private RiskLevel risk;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -166,6 +174,22 @@ public class LoanApplicationEntity {
 
     public void setStatus(LoanStatus status) {
         this.status = status;
+    }
+
+    public Integer getScore() {
+        return score;
+    }
+
+    public void setScore(Integer score) {
+        this.score = score;
+    }
+
+    public RiskLevel getRisk() {
+        return risk;
+    }
+
+    public void setRisk(RiskLevel risk) {
+        this.risk = risk;
     }
 
     public Instant getCreatedAt() {
