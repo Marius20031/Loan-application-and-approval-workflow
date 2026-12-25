@@ -38,28 +38,6 @@ h1 {
   word-break: break-all;
 }
 
-.status {
-  padding: 0.3rem 0.9rem;
-  border-radius: 999px;
-  white-space: nowrap;
-  font-weight: 500;
-  background: var(--mat-sys-primary-container);
-  color: var(--mat-sys-on-primary-container);
-}
-
-.status[data-status='APPROVED'],
-.status[data-status='DISBURSED'],
-.status[data-status='REPAYING'],
-.status[data-status='CLOSED'] {
-  background: var(--mat-sys-tertiary-container);
-  color: var(--mat-sys-on-tertiary-container);
-}
-
-.status[data-status='REJECTED'] {
-  background: var(--mat-sys-error-container);
-  color: var(--mat-sys-on-error-container);
-}
-
 /* Progress through the workflow, with a line between the steps */
 .steps {
   display: flex;
