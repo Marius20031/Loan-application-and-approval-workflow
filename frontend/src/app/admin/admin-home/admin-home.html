@@ -2,6 +2,20 @@
 <h1>Hello, {{ user() }}</h1>
 <p class="lead">Review loan applications and take them from submission to payout.</p>
 
+<h2>Open a loan</h2>
+<form class="open" [formGroup]="form" (ngSubmit)="open()" novalidate>
+  <mat-form-field appearance="outline">
+    <mat-label>Loan reference</mat-label>
+    <input matInput formControlName="reference" autocomplete="off" />
+    <mat-hint>The customer sees it after submitting the application.</mat-hint>
+    <mat-error>Enter the loan reference.</mat-error>
+  </mat-form-field>
+  <button mat-flat-button type="submit">
+    <mat-icon>search</mat-icon>
+    Open loan
+  </button>
+</form>
+
 <h2>What the bank does for each loan</h2>
 <ul class="tasks">
   @for (task of tasks; track task.title) {

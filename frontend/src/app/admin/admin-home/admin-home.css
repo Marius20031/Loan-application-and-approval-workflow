@@ -25,6 +25,21 @@ h2 {
   font-weight: 500;
 }
 
+.open {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  margin-bottom: 2.5rem;
+}
+
+.open mat-form-field {
+  flex: 1 1 260px;
+}
+
+.open button {
+  height: 56px;
+}
+
 .tasks {
   margin: 0;
   padding: 0;

@@ -16,6 +16,11 @@ export const routes: Routes = [
         path: '',
         loadComponent: () => import('./admin/admin-home/admin-home').then((m) => m.AdminHome),
       },
+      {
+        path: 'loans/:id',
+        data: { admin: true },
+        loadComponent: () => import('./loans/loan-details/loan-details').then((m) => m.LoanDetails),
+      },
     ],
   },
   {

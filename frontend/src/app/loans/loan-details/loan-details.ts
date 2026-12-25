@@ -33,8 +33,10 @@ const REACHED: Record<LoanStatus, number> = {
 export class LoanDetails {
   private readonly loans = inject(LoanService);
 
-  /** Loan id from the URL (/loans/:id). */
+  /** Loan id from the URL (/loans/:id or /admin/loans/:id). */
   readonly id = input.required<string>();
+  /** Set by the route, see app.routes.ts. */
+  readonly admin = input(false);
 
   // null means the backend has no loan with this id
   protected readonly loan = rxResource({
