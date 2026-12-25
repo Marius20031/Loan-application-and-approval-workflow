@@ -47,7 +47,7 @@ export class Login {
       .login(username, password)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: () => this.router.navigateByUrl('/'),
+        next: () => this.router.navigateByUrl(this.auth.homeUrl()),
         error: (e: HttpErrorResponse) =>
           this.error.set(
             e.status === 401
