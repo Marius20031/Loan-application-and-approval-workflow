@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../auth/auth-service';
-import { Loan, LoanService } from '../loan-service';
+import { Loan, LoanService, LoanStatus } from '../loan-service';
 import { LoanDetails } from './loan-details';
 
 describe('LoanDetails', () => {
@@ -77,6 +77,19 @@ describe('LoanDetails', () => {
     await fixture.whenStable();
 
     expect(page().querySelector('.status')?.textContent).toContain('Approved');
+  });
+
+  it.each<[LoanStatus, boolean]>([
+    ['SCORED', false],
+    ['APPROVED', true],
+    ['REPAYING', true],
+  ])('for a loan that is %s, links to the repayment schedule: %s', async (status, linked) => {
+    get.mockReturnValue(of<Loan>({ id: 'abc', status, amount: 5000 }));
+
+    await open('abc');
+
+    const link = page().querySelector('a.schedule')?.getAttribute('href') ?? null;
+    expect(link).toBe(linked ? '/loans/abc/schedule' : null);
   });
 
   it('explains when a loan was rejected', async () => {

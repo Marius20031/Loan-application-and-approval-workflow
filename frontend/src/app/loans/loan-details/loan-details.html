@@ -49,15 +49,23 @@
   } @else {
     <div class="next-up">
       <p>{{ whatNext[current.status] }}</p>
-      <button
-        mat-stroked-button
-        type="button"
-        [disabled]="loan.isLoading()"
-        (click)="loan.reload()"
-      >
-        <mat-icon>refresh</mat-icon>
-        Refresh status
-      </button>
+      <div class="buttons">
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="loan.isLoading()"
+          (click)="loan.reload()"
+        >
+          <mat-icon>refresh</mat-icon>
+          Refresh status
+        </button>
+        @if (hasSchedule.includes(current.status)) {
+          <a mat-flat-button class="schedule" [routerLink]="['/loans', current.id, 'schedule']">
+            <mat-icon>calendar_month</mat-icon>
+            View repayment schedule
+          </a>
+        }
+      </div>
     </div>
   }
 } @else {
