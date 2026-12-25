@@ -1,6 +1,6 @@
-<a mat-button class="back" routerLink="/">
+<a mat-button class="back" [routerLink]="admin() ? '/admin' : '/'">
   <mat-icon>arrow_back</mat-icon>
-  Home
+  {{ admin() ? 'Overview' : 'Home' }}
 </a>
 
 @if (loan.isLoading() && !loan.hasValue()) {
@@ -17,7 +17,9 @@
       <h1>{{ current.amount | number: '1.0-2' }}</h1>
       <p class="reference">Reference {{ current.id }}</p>
     </div>
-    <span class="status" [attr.data-status]="current.status">{{ statusLabels[current.status] }}</span>
+    <span class="status" [attr.data-status]="current.status">{{
+      statusLabels[current.status]
+    }}</span>
   </header>
 
   @if (current.status === 'REJECTED') {
@@ -47,9 +49,11 @@
   <div class="not-found">
     <h1>Loan not found</h1>
     <p class="muted">
-      No loan has the reference <span class="reference">{{ id() }}</span>. Loans are kept in memory,
-      so they disappear when the backend restarts.
+      No loan has the reference <span class="reference">{{ id() }}</span
+      >. Loans are kept in memory, so they disappear when the backend restarts.
     </p>
-    <a mat-flat-button routerLink="/loans/new">New application</a>
+    @if (!admin()) {
+      <a mat-flat-button routerLink="/loans/new">New application</a>
+    }
   </div>
 }

@@ -9,9 +9,10 @@ describe('LoanDetails', () => {
   let fixture: ComponentFixture<LoanDetails>;
   const get = vi.fn();
 
-  async function open(id: string) {
+  async function open(id: string, admin = false) {
     fixture = TestBed.createComponent(LoanDetails);
     fixture.componentRef.setInput('id', id);
+    fixture.componentRef.setInput('admin', admin);
     await fixture.whenStable();
   }
 
@@ -24,7 +25,8 @@ describe('LoanDetails', () => {
   });
 
   const page = () => fixture.nativeElement as HTMLElement;
-  const stepClasses = () => Array.from(page().querySelectorAll('.steps li')).map((li) => li.className);
+  const stepClasses = () =>
+    Array.from(page().querySelectorAll('.steps li')).map((li) => li.className);
 
   it('shows the amount, the status and how far the loan got', async () => {
     get.mockReturnValue(of<Loan>({ id: 'abc', status: 'DOCUMENTS_CHECKED', amount: 25000 }));
@@ -60,5 +62,16 @@ describe('LoanDetails', () => {
     await open('missing');
 
     expect(page().querySelector('.not-found h1')?.textContent).toContain('Loan not found');
+    expect(page().querySelector('.back')?.getAttribute('href')).toBe('/');
+    expect(page().querySelector('.not-found a')).not.toBeNull();
+  });
+
+  it('sends staff back to the admin area and does not offer them a new application', async () => {
+    get.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
+
+    await open('missing', true);
+
+    expect(page().querySelector('.back')?.getAttribute('href')).toBe('/admin');
+    expect(page().querySelector('.not-found a')).toBeNull();
   });
 });
