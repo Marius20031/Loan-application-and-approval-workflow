@@ -26,4 +26,5 @@ Comment on the pull request with:
 ## Code
 - Add a test for new behaviour.
 - Keep comments short and explain why, not what.
+- The frontend and the backend agree on endpoints in `docs/api-contract.md`. Read it before you add or change one, and update it in the same pull request.
 - Do not commit generated files such as `target/` or `node_modules/`.
