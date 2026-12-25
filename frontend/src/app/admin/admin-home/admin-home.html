@@ -2,7 +2,56 @@
 <h1>Hello, {{ user() }}</h1>
 <p class="lead">Review loan applications and take them from submission to payout.</p>
 
-<h2>Open a loan</h2>
+<h2>Loan applications</h2>
+<div class="filters" role="group" aria-label="Filter by status">
+  @for (f of filters; track f.label) {
+    <button
+      mat-stroked-button
+      type="button"
+      [class.active]="selected() === f.status"
+      (click)="filter(f.status)"
+    >
+      {{ f.label }}
+    </button>
+  }
+</div>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+} @else if (loading()) {
+  <p class="muted">Loading the applications…</p>
+} @else if (list().length === 0) {
+  <p class="muted">No applications here.</p>
+} @else {
+  <div class="table-wrap">
+    <table class="loans">
+      <thead>
+        <tr>
+          <th>Customer</th>
+          <th class="num">Amount</th>
+          <th>Status</th>
+          <th>Score</th>
+          <th>Approvals</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (loan of list(); track loan.id) {
+          <tr>
+            <td>{{ loan.applicant }}</td>
+            <td class="num">{{ loan.amount }}</td>
+            <td>{{ statusLabels[loan.status] }}</td>
+            <td>{{ loan.score ?? '–' }} {{ loan.risk ?? '' }}</td>
+            <td>{{ approvals(loan) }}</td>
+            <td><a mat-button [routerLink]="['/admin/loans', loan.id]">Open</a></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
+<h2>Open a loan by its reference</h2>
 <form class="open" [formGroup]="form" (ngSubmit)="open()" novalidate>
   <mat-form-field appearance="outline">
     <mat-label>Loan reference</mat-label>
