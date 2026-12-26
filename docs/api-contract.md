@@ -134,10 +134,11 @@ Every endpoint that returns the loan returns this:
 | `GET /loans`, `GET /loans/{id}`, `/history`, `/schedule` | own loans only | yes | yes |
 | `POST /loans/{id}/documents`, `/score` | no | yes | no |
 | `POST /loans/{id}/disburse`, `/hold` | no | yes | yes |
-| `POST /loans/{id}/approve` | no | no | yes |
+| `POST /loans/{id}/approve`, `/reject` | no | no | yes |
 
 - The person who prepares a loan never approves it: officers cannot approve, and approvers cannot check documents or score.
 - The applicant and the approver come from the session. The `applicant` and `approver` fields in the body are ignored.
+- Save who rejected a loan together with the reason. The name comes from the session, not from the body.
 - For an applicant, `GET /loans` only returns their own loans, whatever the parameters are. Another person's loan returns 404, so the answer does not reveal that it exists.
 
 **Done when** tests cover 401 without a session, 403 for each "no" in the table, 404 for another person's loan, and an `approver` in the body that is ignored.
