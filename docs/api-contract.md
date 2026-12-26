@@ -8,7 +8,7 @@ What the backend and the frontend agreed to send each other. The frontend builds
 |---|------|---------|----------|-------------|
 | 1 | [More fields on a loan](#1-more-fields-on-a-loan) | Done | Done | |
 | 2 | [List of loans](#2-list-of-loans) | Done | Done | item 1 |
-| 3 | [Status history](#3-status-history) | Done | To do | |
+| 3 | [Status history](#3-status-history) | Done | Done | |
 | 4 | [Sessions and roles](#4-sessions-and-roles) | To do | To do | items 1 and 2 |
 | 5 | [Loan types and document upload](#5-loan-types-and-document-upload-draft) | Draft, do not build yet | Draft | the team agrees on it |
 

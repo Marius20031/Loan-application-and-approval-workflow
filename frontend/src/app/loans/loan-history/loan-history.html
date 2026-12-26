@@ -1,0 +1,14 @@
+<h2>History</h2>
+
+@if (history.error()) {
+  <p class="error" role="alert">Could not load the history of this loan.</p>
+} @else {
+  <ol>
+    @for (entry of entries(); track $index) {
+      <li [attr.data-status]="entry.to">
+        <span>{{ labels[entry.to] }}</span>
+        <time [attr.datetime]="entry.at">{{ entry.at | date: 'd MMM y, HH:mm' }}</time>
+      </li>
+    }
+  </ol>
+}

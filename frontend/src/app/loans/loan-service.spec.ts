@@ -62,6 +62,12 @@ describe('LoanService', () => {
     expect(http.expectOne('/api/loans/abc/disburse').request.method).toBe('POST');
   });
 
+  it('asks for the history of a loan', () => {
+    service.history('abc').subscribe();
+
+    expect(http.expectOne('/api/loans/abc/history').request.method).toBe('GET');
+  });
+
   it('rejects a loan with the reason', () => {
     service.reject('abc', 'Income could not be verified').subscribe();
 
