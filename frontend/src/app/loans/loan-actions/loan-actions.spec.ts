@@ -108,7 +108,7 @@ describe('LoanActions', () => {
 
     await click();
 
-    expect(api.approve).toHaveBeenCalledWith('abc', 'carol');
+    expect(api.approve).toHaveBeenCalledWith('abc');
     expect(changed).toHaveBeenCalledWith(expect.objectContaining({ status: 'APPROVED' }));
   });
 

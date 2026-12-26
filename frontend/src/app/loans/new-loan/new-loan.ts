@@ -45,11 +45,11 @@ export class NewLoan {
       this.form.markAllAsTouched();
       return;
     }
-    const { applicant, amount } = this.form.getRawValue();
+    const { amount } = this.form.getRawValue();
     this.saving.set(true);
     this.error.set(null);
     this.loans
-      .create(applicant.trim(), amount!)
+      .create(amount!)
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: (loan) => this.created.set(loan),

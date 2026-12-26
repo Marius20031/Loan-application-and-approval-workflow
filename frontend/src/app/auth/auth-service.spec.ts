@@ -67,12 +67,25 @@ describe('AuthService', () => {
     expect(service.homeUrl()).toBe('/admin');
   });
 
-  it('forgets the user on logout', () => {
+  it('finds the signed-in user again after a reload', () => {
+    service.restore().subscribe();
+    http.expectOne('/api/me').flush(ALICE);
+    expect(service.currentUser()).toBe('alice');
+  });
+
+  it('stays signed out when there is no session', () => {
+    service.restore().subscribe();
+    http.expectOne('/api/me').flush({}, { status: 401, statusText: 'Unauthorized' });
+    expect(service.currentUser()).toBeNull();
+  });
+
+  it('forgets the user on logout and ends the session on the backend', () => {
     service.login('alice', 'password123').subscribe();
     http.expectOne('/api/login').flush(ALICE);
 
     service.logout();
 
+    expect(http.expectOne('/api/logout').request.method).toBe('POST');
     expect(service.currentUser()).toBeNull();
     expect(service.role()).toBeNull();
   });

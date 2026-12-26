@@ -53,7 +53,7 @@ describe('NewLoan', () => {
 
     await submit('25000');
 
-    expect(create).toHaveBeenCalledWith('alice', 25000);
+    expect(create).toHaveBeenCalledWith(25000);
     expect(page().querySelector('.reference')?.textContent).toContain('abc-123');
     expect(page().querySelector('.status')?.textContent).toContain('Submitted');
     expect(page().querySelector<HTMLAnchorElement>('a.view')?.getAttribute('href')).toBe('/loans/abc-123');

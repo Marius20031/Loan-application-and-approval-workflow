@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Service, computed, inject, signal } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { Observable, catchError, of, tap } from 'rxjs';
 
 export type Role = 'APPLICANT' | 'OFFICER' | 'APPROVER';
 
@@ -12,7 +12,7 @@ export interface LoginResponse {
 
 /**
  * Calls the backend auth endpoint. `/api` is forwarded to the backend by the dev proxy.
- * Remembers who signed in until the page is reloaded (the backend has no sessions yet).
+ * The backend keeps the session in a cookie; `restore()` asks who it belongs to after a page reload.
  */
 @Service()
 export class AuthService {
@@ -33,7 +33,21 @@ export class AuthService {
       .pipe(tap((response) => this.session.set(response)));
   }
 
+  /** Asks the backend who the session cookie belongs to; stays signed out when there is none. */
+  restore(): Observable<LoginResponse | null> {
+    return this.http.get<LoginResponse>('/api/me').pipe(
+      tap((response) => this.session.set(response)),
+      catchError(() => of(null)),
+    );
+  }
+
   logout(): void {
+    this.http.post('/api/logout', {}).subscribe({ error: () => undefined });
+    this.clear();
+  }
+
+  /** Forgets the user here only, for example when the backend says the session has ended. */
+  clear(): void {
     this.session.set(null);
   }
 }
