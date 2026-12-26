@@ -15,7 +15,7 @@ import { Observable, finalize } from 'rxjs';
 import { AuthService } from '../../auth/auth-service';
 import { CreditProfile, Loan, LoanService, errorMessage } from '../loan-service';
 
-/** For staff: the action for the loan's current step (documents, scoring, approval, payout). */
+/** For staff: the action for the loan's current step (documents, scoring, decision, payout). */
 @Component({
   imports: [
     ReactiveFormsModule,
@@ -40,6 +40,8 @@ export class LoanActions {
 
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** True while the approver writes why the loan is rejected. */
+  protected readonly rejecting = signal(false);
 
   protected readonly user = this.auth.currentUser;
   /** Above 10,000 the first approval keeps the loan SCORED until a second approver signs. */
@@ -70,6 +72,10 @@ export class LoanActions {
     missedPayments: this.amount([Validators.required, Validators.min(0)]),
   });
 
+  protected readonly rejectForm = this.fb.group({
+    reason: ['', [Validators.required, Validators.pattern(/\S/)]],
+  });
+
   protected checkDocuments(): void {
     this.run(this.loans.checkDocuments(this.loan().id), (loan) => this.changed.emit(loan));
   }
@@ -88,6 +94,15 @@ export class LoanActions {
 
   protected approve(): void {
     this.run(this.loans.approve(this.loan().id, this.user()!), (loan) => this.changed.emit(loan));
+  }
+
+  protected reject(): void {
+    if (this.rejectForm.invalid) {
+      this.rejectForm.markAllAsTouched();
+      return;
+    }
+    const reason = this.rejectForm.getRawValue().reason.trim();
+    this.run(this.loans.reject(this.loan().id, reason), (loan) => this.changed.emit(loan));
   }
 
   protected disburse(): void {

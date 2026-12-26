@@ -54,11 +54,38 @@
             <mat-icon>group</mat-icon>
             Your approval is recorded. A second approver must sign in and approve this loan too.
           </p>
+        } @else if (rejecting()) {
+          <form class="reject" [formGroup]="rejectForm" (ngSubmit)="reject()" novalidate>
+            <mat-form-field appearance="outline">
+              <mat-label>Reason for the rejection</mat-label>
+              <textarea matInput rows="3" maxlength="500" formControlName="reason"></textarea>
+              <mat-hint>The customer will read this.</mat-hint>
+              <mat-error>Enter a reason.</mat-error>
+            </mat-form-field>
+            <div class="buttons">
+              <button mat-flat-button class="danger" type="submit" [disabled]="busy()">
+                <mat-icon>block</mat-icon>
+                Reject loan
+              </button>
+              <button mat-button type="button" (click)="rejecting.set(false)">Cancel</button>
+            </div>
+          </form>
         } @else if (!waitingFor()) {
-          <button mat-flat-button type="button" [disabled]="busy()" (click)="approve()">
-            <mat-icon>verified_user</mat-icon>
-            Approve as {{ user() }}
-          </button>
+          <div class="buttons">
+            <button mat-flat-button type="button" [disabled]="busy()" (click)="approve()">
+              <mat-icon>verified_user</mat-icon>
+              Approve as {{ user() }}
+            </button>
+            <button
+              mat-stroked-button
+              class="start-reject"
+              type="button"
+              [disabled]="busy()"
+              (click)="rejecting.set(true)"
+            >
+              Reject
+            </button>
+          </div>
         }
       }
       @case ('APPROVED') {

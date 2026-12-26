@@ -26,6 +26,26 @@ h2 {
   justify-self: start;
 }
 
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.reject mat-form-field {
+  width: 100%;
+  margin-bottom: 0.75rem;
+}
+
+.danger {
+  --mat-button-filled-container-color: var(--mat-sys-error);
+  --mat-button-filled-label-text-color: var(--mat-sys-on-error);
+}
+
+.start-reject {
+  --mat-button-outlined-label-text-color: var(--mat-sys-error);
+}
+
 .info,
 .error {
   display: flex;

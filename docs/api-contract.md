@@ -45,11 +45,12 @@ What the backend and the frontend agreed to send each other. The frontend builds
 | `POST /loans/{id}/documents` | | the loan |
 | `POST /loans/{id}/score` | `monthlyIncome`, `monthlyDebt`, `yearsEmployed`, `missedPayments` | `id`, `status`, `score`, `risk` |
 | `POST /loans/{id}/approve` | `approver` | the loan |
+| `POST /loans/{id}/reject` | `reason` (400 without it, 409 once the loan is approved) | the loan |
 | `POST /loans/{id}/disburse` | | the loan |
 | `POST /loans/{id}/hold` (from #46) | | the loan |
 | `GET /loans/{id}/schedule` | `method`, `rate`, `months` | list of `number`, `payment`, `principal`, `interest`, `remainingBalance` |
 
-"The loan" is `id`, `status` and `amount` today. Item 1 adds to it.
+"The loan" has the fields of item 1.
 
 To decide: what happens to a loan on hold, and which operation releases it? The frontend will not show a hold button until this is agreed.
 
@@ -69,13 +70,15 @@ Every endpoint that returns the loan returns this:
   "score": 690,
   "risk": "MEDIUM",
   "approvedBy": ["carol"],
-  "requiredApprovals": 2
+  "requiredApprovals": 2,
+  "rejectionReason": null
 }
 ```
 
 - `score` and `risk` are `null` until the loan is scored. A rejected loan keeps its score.
 - `approvedBy` has the usernames in the order they approved, and is `[]` when nobody did.
 - `requiredApprovals` is 1 up to and including 10,000, and 2 above.
+- `rejectionReason` is the text an approver wrote. It is `null` when the score rejected the loan.
 - `POST /loans/{id}/score` keeps its own answer.
 
 **Done when** tests cover a new loan, a scored loan, and a loan above 10,000 with one approval.

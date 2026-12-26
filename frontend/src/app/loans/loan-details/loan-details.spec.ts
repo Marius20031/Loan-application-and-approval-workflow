@@ -94,12 +94,17 @@ describe('LoanDetails', () => {
     expect(link).toBe(linked ? '/loans/abc/schedule' : null);
   });
 
-  it('explains when a loan was rejected', async () => {
-    get.mockReturnValue(of<Loan>({ id: 'abc', status: 'REJECTED', amount: 5000 }));
+  it.each<[string, Partial<Loan>, string | undefined]>([
+    ['by an approver', { rejectionReason: 'Income too low' }, 'Reason: Income too low'],
+    ['by its score', { risk: 'HIGH' }, 'Reason: the credit score shows a high risk.'],
+    ['without a saved reason', {}, undefined],
+  ])('tells the customer why a loan was rejected %s', async (_, more, reason) => {
+    get.mockReturnValue(of<Loan>({ id: 'abc', status: 'REJECTED', amount: 5000, ...more }));
 
     await open('abc');
 
-    expect(page().querySelector('.rejected')?.textContent).toContain('rejected');
+    expect(page().querySelector('.rejected')?.textContent).toContain('This loan was rejected');
+    expect(page().querySelector('.reason')?.textContent).toBe(reason);
     expect(page().querySelector('.steps')).toBeNull();
   });
 

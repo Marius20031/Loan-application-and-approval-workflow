@@ -8,7 +8,13 @@ import { LoanActions } from './loan-actions';
 
 describe('LoanActions', () => {
   let fixture: ComponentFixture<LoanActions>;
-  const api = { checkDocuments: vi.fn(), score: vi.fn(), approve: vi.fn(), disburse: vi.fn() };
+  const api = {
+    checkDocuments: vi.fn(),
+    score: vi.fn(),
+    approve: vi.fn(),
+    reject: vi.fn(),
+    disburse: vi.fn(),
+  };
   const changed = vi.fn();
   const role = signal('APPROVER');
 
@@ -114,7 +120,29 @@ describe('LoanActions', () => {
     expect(page().querySelector('button')).toBeNull();
   });
 
-  it('does not let an officer approve', async () => {
+  it('rejects a loan only with a reason', async () => {
+    api.reject.mockReturnValue(of({ id: 'abc', status: 'REJECTED', amount: 25000 }));
+    await show('SCORED');
+    page().querySelector<HTMLButtonElement>('.start-reject')!.click();
+    await fixture.whenStable();
+    const submit = async (reason: string) => {
+      const field = page().querySelector('textarea')!;
+      field.value = reason;
+      field.dispatchEvent(new Event('input'));
+      page().querySelector('form')!.dispatchEvent(new Event('submit'));
+      await fixture.whenStable();
+    };
+
+    await submit('  ');
+    expect(api.reject).not.toHaveBeenCalled();
+    expect(page().querySelector('mat-error')?.textContent).toContain('Enter a reason');
+
+    await submit(' Income could not be verified ');
+    expect(api.reject).toHaveBeenCalledWith('abc', 'Income could not be verified');
+    expect(changed).toHaveBeenCalledWith(expect.objectContaining({ status: 'REJECTED' }));
+  });
+
+  it('does not let an officer approve or reject', async () => {
     role.set('OFFICER');
 
     await show('SCORED');
