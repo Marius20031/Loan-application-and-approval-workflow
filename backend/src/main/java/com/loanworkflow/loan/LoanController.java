@@ -8,6 +8,7 @@ import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,9 +33,6 @@ public class LoanController {
     public record CreateLoanRequest(String applicant, BigDecimal amount) {
     }
 
-    public record ApproveRequest(String approver) {
-    }
-
     public record RejectRequest(String reason) {
     }
 
@@ -46,13 +44,13 @@ public class LoanController {
 
     // A new application is saved and starts as SUBMITTED
     @PostMapping("/loans")
-    public ResponseEntity<?> create(@RequestBody CreateLoanRequest request) {
-        if (request.applicant() == null || request.applicant().isBlank()
-                || request.amount() == null || request.amount().signum() <= 0) {
-            return ResponseEntity.badRequest().body(Map.of("error", "applicant and positive amount required"));
+    public ResponseEntity<?> create(@RequestBody CreateLoanRequest request, Authentication who) {
+        if (request.amount() == null || request.amount().signum() <= 0) {
+            return ResponseEntity.badRequest().body(Map.of("error", "a positive amount is required"));
         }
+        // The applicant is the person who is signed in; "applicant" in the body is ignored
         LoanService loan = new LoanService(
-                new User(request.applicant(), Role.APPLICANT),
+                new User(who.getName(), Role.APPLICANT),
                 request.amount(),
                 new RuleBasedScoringStrategy(),
                 Clock.systemUTC());
@@ -63,7 +61,11 @@ public class LoanController {
     // List of loans, newest first. Both filters are optional.
     @GetMapping("/loans")
     public List<LoanResponse> list(@RequestParam(required = false) String status,
-                                   @RequestParam(required = false) String applicant) {
+                                   @RequestParam(required = false) String applicant,
+                                   Authentication who) {
+        if (isApplicant(who)) {
+            applicant = who.getName();
+        }
         LoanStatus wanted = null;
         if (status != null && !status.isBlank()) {
             try {
@@ -80,17 +82,15 @@ public class LoanController {
 
     // What happened to a loan and when, oldest first
     @GetMapping("/loans/{id}/history")
-    public List<HistoryEntry> history(@PathVariable String id) {
-        return find(id).loan().history().stream()
+    public List<HistoryEntry> history(@PathVariable String id, Authentication who) {
+        return findFor(id, who).loan().history().stream()
                 .map(change -> new HistoryEntry(change.from(), change.to(), change.at()))
                 .toList();
     }
 
     @GetMapping("/loans/{id}")
-    public ResponseEntity<LoanResponse> get(@PathVariable String id) {
-        return repository.findById(id)
-                .map(loan -> ResponseEntity.ok(toResponse(id, loan)))
-                .orElse(ResponseEntity.notFound().build());
+    public LoanResponse get(@PathVariable String id, Authentication who) {
+        return toResponse(id, findFor(id, who));
     }
 
     // An officer confirms the documents are complete
@@ -114,21 +114,19 @@ public class LoanController {
 
     // An approver signs off. Large loans need two different approvers.
     @PostMapping("/loans/{id}/approve")
-    public LoanResponse approve(@PathVariable String id, @RequestBody ApproveRequest request) {
-        if (request.approver() == null || request.approver().isBlank()) {
-            throw new IllegalArgumentException("approver is required");
-        }
+    public LoanResponse approve(@PathVariable String id, Authentication who) {
         LoanService loan = find(id);
-        loan.approve(new User(request.approver(), Role.APPROVER));
+        // The approver is the person who is signed in; "approver" in the body is ignored
+        loan.approve(new User(who.getName(), Role.APPROVER));
         repository.save(loan);
         return toResponse(id, loan);
     }
 
     // An approver says no and gives a reason
     @PostMapping("/loans/{id}/reject")
-    public LoanResponse reject(@PathVariable String id, @RequestBody RejectRequest request) {
+    public LoanResponse reject(@PathVariable String id, @RequestBody RejectRequest request, Authentication who) {
         LoanService loan = find(id);
-        loan.reject(request.reason());
+        loan.reject(request.reason(), who.getName());
         repository.save(loan);
         return toResponse(id, loan);
     }
@@ -147,11 +145,12 @@ public class LoanController {
     public List<Installment> schedule(@PathVariable String id,
                                       @RequestParam(defaultValue = "annuity") String method,
                                       @RequestParam BigDecimal rate,
-                                      @RequestParam int months) {
+                                      @RequestParam int months,
+                                      Authentication who) {
         if (rate.signum() < 0 || months <= 0) {
             throw new IllegalArgumentException("rate must not be negative and months must be positive");
         }
-        return find(id).repaymentSchedule(strategyFor(method), rate, months);
+        return findFor(id, who).repaymentSchedule(strategyFor(method), rate, months);
     }
 
     private static RepaymentStrategy strategyFor(String method) {
@@ -160,6 +159,19 @@ public class LoanController {
             case "fixed-principal" -> new FixedPrincipalStrategy();
             default -> throw new IllegalArgumentException("method must be annuity or fixed-principal");
         };
+    }
+
+    private static boolean isApplicant(Authentication who) {
+        return who.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_APPLICANT"));
+    }
+
+    /** Like find, but an applicant gets "not found" for somebody else's loan, so it is not revealed. */
+    private LoanService findFor(String id, Authentication who) {
+        LoanService loan = find(id);
+        if (isApplicant(who) && !who.getName().equals(loan.applicant().name())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "loan not found");
+        }
+        return loan;
     }
 
     private LoanService find(String id) {
@@ -179,6 +191,7 @@ public class LoanController {
                 score != null ? score.risk() : null,
                 List.copyOf(loan.approval().approvedBy()),
                 loan.approval().requiredApprovals(),
-                loan.rejectionReason());
+                loan.rejectionReason(),
+                loan.rejectedBy());
     }
 }
