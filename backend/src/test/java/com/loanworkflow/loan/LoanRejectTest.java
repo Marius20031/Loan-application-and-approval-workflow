@@ -8,8 +8,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 
+import com.loanworkflow.security.SecurityConfig;
+
 @WebMvcTest(LoanController.class)
-@Import({InMemoryLoanRepository.class, ApiExceptionHandler.class})
+@Import({InMemoryLoanRepository.class, ApiExceptionHandler.class, SecurityConfig.class})
 class LoanRejectTest extends LoanApiTestBase {
 
     private static String reason(String text) {
@@ -38,14 +40,14 @@ class LoanRejectTest extends LoanApiTestBase {
         String loan = scoredLoan("5000");
         postJson(loan + "/reject", reason("Missing proof of income"));
 
-        mvc.perform(get(loan))
+        getAsStaff(loan)
                 .andExpect(jsonPath("$.status").value("REJECTED"))
                 .andExpect(jsonPath("$.rejectionReason").value("Missing proof of income"));
     }
 
     @Test
     void aLoanThatIsNotRejectedHasNoReason() throws Exception {
-        mvc.perform(get(scoredLoan("5000")))
+        getAsStaff(scoredLoan("5000"))
                 .andExpect(jsonPath("$.rejectionReason").doesNotExist());
     }
 
@@ -55,7 +57,7 @@ class LoanRejectTest extends LoanApiTestBase {
 
         postJson(loan + "/reject", "{}").andExpect(status().isBadRequest());
         postJson(loan + "/reject", reason("   ")).andExpect(status().isBadRequest());
-        mvc.perform(get(loan)).andExpect(jsonPath("$.status").value("SCORED"));
+        getAsStaff(loan).andExpect(jsonPath("$.status").value("SCORED"));
     }
 
     @Test
@@ -71,7 +73,7 @@ class LoanRejectTest extends LoanApiTestBase {
         String loan = scoredLoan("5000");
         postJson(loan + "/reject", reason("Too risky"));
 
-        mvc.perform(get(loan + "/history"))
+        getAsStaff(loan + "/history")
                 .andExpect(jsonPath("$[2].from").value("SCORED"))
                 .andExpect(jsonPath("$[2].to").value("REJECTED"));
     }
@@ -93,7 +95,7 @@ class LoanRejectTest extends LoanApiTestBase {
                 .andExpect(jsonPath("$.status").value("APPROVED"));
 
         postJson(loan + "/reject", reason("Changed my mind")).andExpect(status().isConflict());
-        mvc.perform(get(loan)).andExpect(jsonPath("$.status").value("APPROVED"));
+        getAsStaff(loan).andExpect(jsonPath("$.status").value("APPROVED"));
     }
 
     @Test

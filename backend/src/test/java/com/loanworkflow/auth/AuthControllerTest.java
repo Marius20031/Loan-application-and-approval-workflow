@@ -1,29 +1,51 @@
 package com.loanworkflow.auth;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.Optional;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+import com.loanworkflow.approval.Role;
+import com.loanworkflow.approval.User;
+import com.loanworkflow.security.SecurityConfig;
 
 @WebMvcTest(AuthController.class)
-@Import(AuthService.class)
+@Import(SecurityConfig.class)
 class AuthControllerTest {
 
     @Autowired
     private MockMvc mvc;
 
-    private org.springframework.test.web.servlet.ResultActions login(String json) throws Exception {
+    @MockBean
+    private AuthService authService;
+
+    private ResultActions login(String json) throws Exception {
         return mvc.perform(post("/login").contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    private void knownUsers() {
+        org.mockito.Mockito.when(authService.login("alice", "password123"))
+                .thenReturn(Optional.of(new User("alice", Role.APPLICANT)));
+        org.mockito.Mockito.when(authService.login("carol", "password123"))
+                .thenReturn(Optional.of(new User("carol", Role.APPROVER)));
+        org.mockito.Mockito.when(authService.login("alice", "bad")).thenReturn(Optional.empty());
     }
 
     @Test
     void connected() throws Exception {
+        knownUsers();
         login("{\"username\":\"alice\",\"password\":\"password123\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("user connected"))
@@ -33,6 +55,7 @@ class AuthControllerTest {
 
     @Test
     void approverRole() throws Exception {
+        knownUsers();
         login("{\"username\":\"carol\",\"password\":\"password123\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.role").value("APPROVER"));
@@ -40,6 +63,7 @@ class AuthControllerTest {
 
     @Test
     void rejected() throws Exception {
+        knownUsers();
         login("{\"username\":\"alice\",\"password\":\"bad\"}")
                 .andExpect(status().isUnauthorized());
     }
@@ -48,5 +72,48 @@ class AuthControllerTest {
     void missingFields() throws Exception {
         login("{\"username\":\"alice\"}")
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void meAnswers401WithoutASession() throws Exception {
+        mvc.perform(get("/me"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
+    void meTellsWhoIsSignedInAfterLogin() throws Exception {
+        knownUsers();
+        MockHttpSession session = (MockHttpSession) login("{\"username\":\"carol\",\"password\":\"password123\"}")
+                .andReturn().getRequest().getSession();
+
+        mvc.perform(get("/me").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("carol"))
+                .andExpect(jsonPath("$.role").value("APPROVER"));
+    }
+
+    @Test
+    void logoutEndsTheSession() throws Exception {
+        knownUsers();
+        MockHttpSession session = (MockHttpSession) login("{\"username\":\"alice\",\"password\":\"password123\"}")
+                .andReturn().getRequest().getSession();
+
+        mvc.perform(post("/logout").session(session)).andExpect(status().isNoContent());
+        mvc.perform(get("/me").session(session)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aNewSessionIdIsCreatedAtEverySignIn() throws Exception {
+        knownUsers();
+        MockHttpSession first = new MockHttpSession();
+        String before = first.getId();
+
+        MockHttpSession after = (MockHttpSession) mvc.perform(
+                        post("/login").session(first).contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"username\":\"alice\",\"password\":\"password123\"}"))
+                .andReturn().getRequest().getSession();
+
+        org.junit.jupiter.api.Assertions.assertNotEquals(before, after.getId());
     }
 }

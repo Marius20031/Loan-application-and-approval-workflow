@@ -29,6 +29,7 @@ public class LoanService {
     private final Clock clock;
     private String id;
     private String rejectionReason;
+    private String rejectedBy;
     private ScoreResult scoreResult;
     private java.time.Instant createdAt;
 
@@ -138,12 +139,22 @@ public class LoanService {
     }
 
     // A person rejects the loan and says why. Only allowed before the approval is complete.
-    public void reject(String reason) {
+    public void reject(String reason, String by) {
         if (reason == null || reason.isBlank()) {
             throw new IllegalArgumentException("a reason is required");
         }
         loan.moveTo(LoanStatus.REJECTED);
         this.rejectionReason = reason.trim();
+        this.rejectedBy = by;
+    }
+
+    /** Who rejected the loan, or null. */
+    public String rejectedBy() {
+        return rejectedBy;
+    }
+
+    public void restoreRejectedBy(String by) {
+        this.rejectedBy = by;
     }
 
     // Step 3: approvers sign off; the loan is approved once enough have signed

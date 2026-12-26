@@ -8,18 +8,19 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 
+import com.loanworkflow.security.SecurityConfig;
+
 @WebMvcTest(LoanController.class)
-@Import({InMemoryLoanRepository.class, ApiExceptionHandler.class})
+@Import({InMemoryLoanRepository.class, ApiExceptionHandler.class, SecurityConfig.class})
 class LoanListTest extends LoanApiTestBase {
 
     private String create(String applicant, String amount) throws Exception {
-        return postJson("/loans", "{\"applicant\":\"" + applicant + "\",\"amount\":" + amount + "}")
-                .andReturn().getResponse().getHeader("Location");
+        return createLoanAs(applicant, amount);
     }
 
     @Test
     void anEmptyListIsAnEmptyArray() throws Exception {
-        mvc.perform(get("/loans?applicant=nobody"))
+        getAsStaff("/loans?applicant=nobody")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
     }
@@ -30,7 +31,7 @@ class LoanListTest extends LoanApiTestBase {
         create("zoe", "2000");
         create("yan", "3000");
 
-        mvc.perform(get("/loans?applicant=zoe"))
+        getAsStaff("/loans?applicant=zoe")
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].applicant").value("zoe"))
                 .andExpect(jsonPath("$[1].applicant").value("zoe"));
@@ -41,10 +42,10 @@ class LoanListTest extends LoanApiTestBase {
         String loan = create("kim", "1500");
         postEmpty(loan + "/documents");
 
-        mvc.perform(get("/loans?applicant=kim&status=DOCUMENTS_CHECKED"))
+        getAsStaff("/loans?applicant=kim&status=DOCUMENTS_CHECKED")
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].status").value("DOCUMENTS_CHECKED"));
-        mvc.perform(get("/loans?applicant=kim&status=SUBMITTED"))
+        getAsStaff("/loans?applicant=kim&status=SUBMITTED")
                 .andExpect(jsonPath("$.length()").value(0));
     }
 
@@ -54,14 +55,14 @@ class LoanListTest extends LoanApiTestBase {
         Thread.sleep(5);
         create("lea", "2000");
 
-        mvc.perform(get("/loans?applicant=lea"))
+        getAsStaff("/loans?applicant=lea")
                 .andExpect(jsonPath("$[0].amount").value(2000))
                 .andExpect(jsonPath("$[1].amount").value(1000));
     }
 
     @Test
     void unknownStatusIsABadRequest() throws Exception {
-        mvc.perform(get("/loans?status=NOPE"))
+        getAsStaff("/loans?status=NOPE")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").exists());
     }
@@ -70,7 +71,7 @@ class LoanListTest extends LoanApiTestBase {
     void everyLoanInTheListHasAnId() throws Exception {
         create("ned", "1000");
 
-        mvc.perform(get("/loans?applicant=ned"))
+        getAsStaff("/loans?applicant=ned")
                 .andExpect(jsonPath("$[0].id").isNotEmpty());
     }
 }

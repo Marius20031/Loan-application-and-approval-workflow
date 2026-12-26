@@ -17,5 +17,6 @@ public record LoanResponse(
         RiskLevel risk,
         List<String> approvedBy,
         int requiredApprovals,
-        String rejectionReason) {
+        String rejectionReason,
+        String rejectedBy) {
 }

@@ -50,6 +50,9 @@ public class LoanApplicationEntity {
     @Column(name = "rejection_reason", length = 500)
     private String rejectionReason;
 
+    @Column(name = "rejected_by", length = 50)
+    private String rejectedBy;
+
     @Column(name = "score")
     private Integer score;
 
@@ -177,6 +180,14 @@ public class LoanApplicationEntity {
 
     public void setStatus(LoanStatus status) {
         this.status = status;
+    }
+
+    public String getRejectedBy() {
+        return rejectedBy;
+    }
+
+    public void setRejectedBy(String rejectedBy) {
+        this.rejectedBy = rejectedBy;
     }
 
     public String getRejectionReason() {
