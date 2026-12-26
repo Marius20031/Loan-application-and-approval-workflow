@@ -93,7 +93,7 @@ export class LoanActions {
   }
 
   protected approve(): void {
-    this.run(this.loans.approve(this.loan().id, this.user()!), (loan) => this.changed.emit(loan));
+    this.run(this.loans.approve(this.loan().id), (loan) => this.changed.emit(loan));
   }
 
   protected reject(): void {

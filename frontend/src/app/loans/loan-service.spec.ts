@@ -18,11 +18,11 @@ describe('LoanService', () => {
   afterEach(() => http.verify());
 
   it('creates a loan', () => {
-    service.create('alice', 25000).subscribe();
+    service.create(25000).subscribe();
 
     const req = http.expectOne('/api/loans');
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ applicant: 'alice', amount: 25000 });
+    expect(req.request.body).toEqual({ amount: 25000 });
     req.flush({ id: 'abc', status: 'SUBMITTED', amount: 25000 });
   });
 
@@ -48,7 +48,7 @@ describe('LoanService', () => {
   it('posts each workflow step to its own endpoint', () => {
     service.checkDocuments('abc').subscribe();
     service.score('abc', { monthlyIncome: 5000, monthlyDebt: 500, yearsEmployed: 4, missedPayments: 0 }).subscribe();
-    service.approve('abc', 'bob').subscribe();
+    service.approve('abc').subscribe();
     service.disburse('abc').subscribe();
 
     expect(http.expectOne('/api/loans/abc/documents').request.method).toBe('POST');
@@ -58,7 +58,7 @@ describe('LoanService', () => {
       yearsEmployed: 4,
       missedPayments: 0,
     });
-    expect(http.expectOne('/api/loans/abc/approve').request.body).toEqual({ approver: 'bob' });
+    expect(http.expectOne('/api/loans/abc/approve').request.body).toEqual({});
     expect(http.expectOne('/api/loans/abc/disburse').request.method).toBe('POST');
   });
 

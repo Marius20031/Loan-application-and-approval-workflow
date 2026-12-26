@@ -83,8 +83,9 @@ export function errorMessage(e: HttpErrorResponse): string {
 export class LoanService {
   private readonly http = inject(HttpClient);
 
-  create(applicant: string, amount: number): Observable<Loan> {
-    return this.http.post<Loan>('/api/loans', { applicant, amount });
+  /** The applicant is the signed-in user; the backend takes it from the session. */
+  create(amount: number): Observable<Loan> {
+    return this.http.post<Loan>('/api/loans', { amount });
   }
 
   /** The loans, newest first. Both filters are optional. */
@@ -116,8 +117,9 @@ export class LoanService {
     return this.http.post<ScoreResult>(this.url(id, 'score'), profile);
   }
 
-  approve(id: string, approver: string): Observable<Loan> {
-    return this.http.post<Loan>(this.url(id, 'approve'), { approver });
+  /** The approver is the signed-in user; the backend takes it from the session. */
+  approve(id: string): Observable<Loan> {
+    return this.http.post<Loan>(this.url(id, 'approve'), {});
   }
 
   reject(id: string, reason: string): Observable<Loan> {
