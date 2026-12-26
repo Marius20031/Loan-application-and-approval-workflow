@@ -24,7 +24,7 @@ describe('LoanDetails', () => {
       imports: [LoanDetails],
       providers: [
         provideRouter([]),
-        { provide: LoanService, useValue: { get } },
+        { provide: LoanService, useValue: { get, history: () => of([]) } },
         {
           provide: AuthService,
           useValue: { currentUser: signal('carol'), role: signal('APPROVER') },
@@ -46,6 +46,7 @@ describe('LoanDetails', () => {
     expect(page().querySelector('h1')?.textContent).toContain('25,000');
     expect(page().querySelector('.status')?.textContent).toContain('Documents checked');
     expect(stepClasses()).toEqual(['done', 'done', 'next', 'todo', 'todo']);
+    expect(page().querySelector('app-loan-history')).not.toBeNull();
   });
 
   it('marks every step done once the loan is repaying', async () => {

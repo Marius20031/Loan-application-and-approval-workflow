@@ -30,6 +30,13 @@ export interface Loan {
   rejectionReason?: string | null;
 }
 
+/** One status change of a loan. */
+export interface HistoryEntry {
+  from: LoanStatus;
+  to: LoanStatus;
+  at: string;
+}
+
 export interface CreditProfile {
   monthlyIncome: number;
   monthlyDebt: number;
@@ -94,6 +101,11 @@ export class LoanService {
 
   get(id: string): Observable<Loan> {
     return this.http.get<Loan>(this.url(id));
+  }
+
+  /** The status changes, oldest first. */
+  history(id: string): Observable<HistoryEntry[]> {
+    return this.http.get<HistoryEntry[]>(this.url(id, 'history'));
   }
 
   checkDocuments(id: string): Observable<Loan> {

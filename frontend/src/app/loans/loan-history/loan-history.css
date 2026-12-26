@@ -1,0 +1,68 @@
+:host {
+  display: block;
+  margin-top: 2rem;
+}
+
+h2 {
+  margin: 0 0 1rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A dot for every step, with a line to the next one */
+li {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  padding: 0 0 1rem 1.75rem;
+}
+
+li::before {
+  content: '';
+  position: absolute;
+  top: 0.35rem;
+  left: 0;
+  z-index: 1;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--brand-navy);
+}
+
+li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 0.35rem;
+  bottom: -0.35rem;
+  left: 4px;
+  width: 2px;
+  background: var(--mat-sys-outline-variant);
+}
+
+li[data-status='REJECTED']::before {
+  background: var(--mat-sys-error);
+}
+
+li span {
+  min-width: 11rem;
+  font-weight: 500;
+}
+
+time {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.error {
+  margin: 0;
+  color: var(--mat-sys-error);
+}
