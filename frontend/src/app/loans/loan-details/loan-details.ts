@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { catchError, of, throwError } from 'rxjs';
 import { LoanActions } from '../loan-actions/loan-actions';
+import { LoanReview } from '../loan-review/loan-review';
 import { LoanService, LoanStatus } from '../loan-service';
 import { StatusChip } from '../status-chip/status-chip';
 
@@ -41,10 +42,19 @@ const HAS_SCHEDULE: LoanStatus[] = ['APPROVED', 'DISBURSED', 'REPAYING'];
 
 /**
  * One loan: amount, status and progress through the workflow.
- * Staff also get the action for the current step; customers only follow the status.
+ * Staff also see the score and the approvals, and get the action for the current step.
+ * Customers only follow the status.
  */
 @Component({
-  imports: [DecimalPipe, RouterLink, MatButtonModule, MatIconModule, LoanActions, StatusChip],
+  imports: [
+    DecimalPipe,
+    RouterLink,
+    MatButtonModule,
+    MatIconModule,
+    LoanActions,
+    LoanReview,
+    StatusChip,
+  ],
   selector: 'app-loan-details',
   styleUrl: './loan-details.css',
   templateUrl: './loan-details.html',

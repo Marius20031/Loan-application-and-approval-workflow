@@ -12,9 +12,14 @@ describe('LoanActions', () => {
   const changed = vi.fn();
   const role = signal('APPROVER');
 
-  async function show(status: LoanStatus, amount = 25000) {
+  async function show(status: LoanStatus, approvedBy: string[] = []) {
     fixture = TestBed.createComponent(LoanActions);
-    fixture.componentRef.setInput('loan', { id: 'abc', status, amount } satisfies Loan);
+    fixture.componentRef.setInput('loan', {
+      id: 'abc',
+      status,
+      amount: 25000,
+      approvedBy,
+    } satisfies Loan);
     fixture.componentInstance.changed.subscribe(changed);
     await fixture.whenStable();
   }
@@ -63,7 +68,7 @@ describe('LoanActions', () => {
     expect(changed).toHaveBeenCalledWith(expect.objectContaining({ status: 'DOCUMENTS_CHECKED' }));
   });
 
-  it('scores the applicant and shows the score and risk', async () => {
+  it('scores the applicant and passes the score and risk on to the page', async () => {
     role.set('OFFICER');
     api.score.mockReturnValue(of({ id: 'abc', status: 'SCORED', score: 720, risk: 'LOW' }));
     await show('DOCUMENTS_CHECKED');
@@ -76,9 +81,9 @@ describe('LoanActions', () => {
       yearsEmployed: 4,
       missedPayments: 0,
     });
-    expect(page().querySelector('.score-value')?.textContent).toContain('720');
-    expect(page().querySelector('.risk')?.textContent).toContain('LOW risk');
-    expect(changed).toHaveBeenCalledWith(expect.objectContaining({ status: 'SCORED' }));
+    expect(changed).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 25000, status: 'SCORED', score: 720, risk: 'LOW' }),
+    );
   });
 
   it('does not score with missing figures', async () => {
@@ -91,13 +96,19 @@ describe('LoanActions', () => {
     expect(page().querySelectorAll('mat-error').length).toBe(4);
   });
 
-  it('approves as the signed-in user and asks for a second approver when the first one is not enough', async () => {
-    api.approve.mockReturnValue(of({ id: 'abc', status: 'SCORED', amount: 25000 }));
-    await show('SCORED');
+  it('approves as the signed-in user, also when somebody else approved first', async () => {
+    api.approve.mockReturnValue(of({ id: 'abc', status: 'APPROVED', amount: 25000 }));
+    await show('SCORED', ['dan']);
 
     await click();
 
     expect(api.approve).toHaveBeenCalledWith('abc', 'carol');
+    expect(changed).toHaveBeenCalledWith(expect.objectContaining({ status: 'APPROVED' }));
+  });
+
+  it('asks for a second approver when the signed-in user already approved', async () => {
+    await show('SCORED', ['carol']);
+
     expect(page().querySelector('.info')?.textContent).toContain('A second approver must sign in');
     // carol cannot approve twice
     expect(page().querySelector('button')).toBeNull();

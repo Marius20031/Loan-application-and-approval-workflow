@@ -43,6 +43,7 @@
   }
 
   @if (admin()) {
+    <app-loan-review [loan]="current" />
     <app-loan-actions [loan]="current" (changed)="loan.set($event)" />
   } @else {
     <div class="next-up">

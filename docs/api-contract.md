@@ -6,7 +6,7 @@ What the backend and the frontend agreed to send each other. The frontend builds
 
 | # | Item | Backend | Frontend | Start after |
 |---|------|---------|----------|-------------|
-| 1 | [More fields on a loan](#1-more-fields-on-a-loan) | Done | To do | |
+| 1 | [More fields on a loan](#1-more-fields-on-a-loan) | Done | Done | |
 | 2 | [List of loans](#2-list-of-loans) | Done | Done | item 1 |
 | 3 | [Status history](#3-status-history) | Done | To do | |
 | 4 | [Sessions and roles](#4-sessions-and-roles) | To do | To do | items 1 and 2 |

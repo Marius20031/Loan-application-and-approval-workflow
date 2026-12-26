@@ -56,14 +56,16 @@ describe('LoanDetails', () => {
     expect(stepClasses()).toEqual(['done', 'done', 'done', 'done', 'done']);
   });
 
-  it('shows the actions to staff only', async () => {
+  it('shows the score, the approvals and the actions to staff only', async () => {
     get.mockReturnValue(of<Loan>({ id: 'abc', status: 'SUBMITTED', amount: 5000 }));
 
     await open('abc', true);
+    expect(page().querySelector('app-loan-review')).not.toBeNull();
     expect(page().querySelector('app-loan-actions')).not.toBeNull();
     expect(page().querySelector('.next-up')).toBeNull();
 
     await open('abc');
+    expect(page().querySelector('app-loan-review')).toBeNull();
     expect(page().querySelector('app-loan-actions')).toBeNull();
     expect(page().querySelector('.next-up')?.textContent).toContain('checking your documents');
   });

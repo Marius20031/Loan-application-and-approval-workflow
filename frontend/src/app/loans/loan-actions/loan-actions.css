@@ -26,50 +26,6 @@ h2 {
   justify-self: start;
 }
 
-.score {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-  padding: 1rem 1.25rem;
-  border-radius: 8px;
-  background: var(--mat-sys-surface-container);
-}
-
-.score-value {
-  font-family: var(--brand-serif);
-  font-size: 2.6rem;
-  line-height: 1;
-  color: var(--brand-navy);
-}
-
-.score-label {
-  flex: 1;
-  font-size: 0.85rem;
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.risk {
-  padding: 0.3rem 0.9rem;
-  border-radius: 999px;
-  font-weight: 500;
-}
-
-[data-risk='LOW'] .risk {
-  background: var(--mat-sys-primary-container);
-  color: var(--mat-sys-on-primary-container);
-}
-
-[data-risk='MEDIUM'] .risk {
-  background: var(--mat-sys-tertiary-container);
-  color: var(--mat-sys-on-tertiary-container);
-}
-
-[data-risk='HIGH'] .risk {
-  background: var(--mat-sys-error-container);
-  color: var(--mat-sys-on-error-container);
-}
-
 .info,
 .error {
   display: flex;

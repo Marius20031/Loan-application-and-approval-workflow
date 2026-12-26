@@ -13,7 +13,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { Observable, finalize } from 'rxjs';
 import { AuthService } from '../../auth/auth-service';
-import { CreditProfile, Loan, LoanService, ScoreResult, errorMessage } from '../loan-service';
+import { CreditProfile, Loan, LoanService, errorMessage } from '../loan-service';
 
 /** For staff: the action for the loan's current step (documents, scoring, approval, payout). */
 @Component({
@@ -40,10 +40,12 @@ export class LoanActions {
 
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly scoreResult = signal<ScoreResult | null>(null);
-  protected readonly needsSecondApprover = signal(false);
 
   protected readonly user = this.auth.currentUser;
+  /** Above 10,000 the first approval keeps the loan SCORED until a second approver signs. */
+  protected readonly alreadyApproved = computed(() =>
+    this.loan().approvedBy?.includes(this.user() ?? ''),
+  );
   /** Why the signed-in user cannot act now, or null when the step is theirs. */
   protected readonly waitingFor = computed(() => {
     const officer = this.auth.role() === 'OFFICER';
@@ -78,18 +80,14 @@ export class LoanActions {
       return;
     }
     const profile = this.scoreForm.getRawValue() as CreditProfile;
-    this.run(this.loans.score(this.loan().id, profile), (result) => {
-      this.scoreResult.set(result);
-      this.changed.emit({ ...this.loan(), status: result.status });
-    });
+    // The answer only has the score, so it is added to the loan we already have
+    this.run(this.loans.score(this.loan().id, profile), ({ status, score, risk }) =>
+      this.changed.emit({ ...this.loan(), status, score, risk }),
+    );
   }
 
   protected approve(): void {
-    this.run(this.loans.approve(this.loan().id, this.user()!), (loan) => {
-      // Above 10,000 the first approval keeps the loan SCORED until a second approver signs
-      this.needsSecondApprover.set(loan.status === 'SCORED');
-      this.changed.emit(loan);
-    });
+    this.run(this.loans.approve(this.loan().id, this.user()!), (loan) => this.changed.emit(loan));
   }
 
   protected disburse(): void {
