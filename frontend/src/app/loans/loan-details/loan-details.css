@@ -144,6 +144,17 @@ h1 {
   color: var(--mat-sys-on-error-container);
 }
 
+.rejected mat-icon {
+  flex: none;
+}
+
+.reason {
+  display: block;
+  margin-top: 0.25rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
 .not-found h1 {
   font-size: 2rem;
 }
