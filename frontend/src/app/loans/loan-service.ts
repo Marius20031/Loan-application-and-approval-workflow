@@ -26,6 +26,8 @@ export interface Loan {
   risk?: RiskLevel | null;
   approvedBy?: string[];
   requiredApprovals?: number;
+  /** What the approver wrote. A loan rejected by its score has none. */
+  rejectionReason?: string | null;
 }
 
 export interface CreditProfile {
@@ -104,6 +106,10 @@ export class LoanService {
 
   approve(id: string, approver: string): Observable<Loan> {
     return this.http.post<Loan>(this.url(id, 'approve'), { approver });
+  }
+
+  reject(id: string, reason: string): Observable<Loan> {
+    return this.http.post<Loan>(this.url(id, 'reject'), { reason });
   }
 
   disburse(id: string): Observable<Loan> {

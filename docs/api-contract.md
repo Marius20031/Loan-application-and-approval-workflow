@@ -6,7 +6,7 @@ What the backend and the frontend agreed to send each other. The frontend builds
 
 | # | Item | Backend | Frontend | Start after |
 |---|------|---------|----------|-------------|
-| 1 | [More fields on a loan](#1-more-fields-on-a-loan) | Done | To do | |
+| 1 | [More fields on a loan](#1-more-fields-on-a-loan) | Done | Done | |
 | 2 | [List of loans](#2-list-of-loans) | Done | Done | item 1 |
 | 3 | [Status history](#3-status-history) | Done | To do | |
 | 4 | [Sessions and roles](#4-sessions-and-roles) | To do | To do | items 1 and 2 |
@@ -45,11 +45,12 @@ What the backend and the frontend agreed to send each other. The frontend builds
 | `POST /loans/{id}/documents` | | the loan |
 | `POST /loans/{id}/score` | `monthlyIncome`, `monthlyDebt`, `yearsEmployed`, `missedPayments` | `id`, `status`, `score`, `risk` |
 | `POST /loans/{id}/approve` | `approver` | the loan |
+| `POST /loans/{id}/reject` | `reason` (400 without it, 409 once the loan is approved) | the loan |
 | `POST /loans/{id}/disburse` | | the loan |
 | `POST /loans/{id}/hold` (from #46) | | the loan |
 | `GET /loans/{id}/schedule` | `method`, `rate`, `months` | list of `number`, `payment`, `principal`, `interest`, `remainingBalance` |
 
-"The loan" is `id`, `status` and `amount` today. Item 1 adds to it.
+"The loan" has the fields of item 1.
 
 To decide: what happens to a loan on hold, and which operation releases it? The frontend will not show a hold button until this is agreed.
 
@@ -69,13 +70,15 @@ Every endpoint that returns the loan returns this:
   "score": 690,
   "risk": "MEDIUM",
   "approvedBy": ["carol"],
-  "requiredApprovals": 2
+  "requiredApprovals": 2,
+  "rejectionReason": null
 }
 ```
 
 - `score` and `risk` are `null` until the loan is scored. A rejected loan keeps its score.
 - `approvedBy` has the usernames in the order they approved, and is `[]` when nobody did.
 - `requiredApprovals` is 1 up to and including 10,000, and 2 above.
+- `rejectionReason` is the text an approver wrote. It is `null` when the score rejected the loan.
 - `POST /loans/{id}/score` keeps its own answer.
 
 **Done when** tests cover a new loan, a scored loan, and a loan above 10,000 with one approval.
@@ -131,10 +134,11 @@ Every endpoint that returns the loan returns this:
 | `GET /loans`, `GET /loans/{id}`, `/history`, `/schedule` | own loans only | yes | yes |
 | `POST /loans/{id}/documents`, `/score` | no | yes | no |
 | `POST /loans/{id}/disburse`, `/hold` | no | yes | yes |
-| `POST /loans/{id}/approve` | no | no | yes |
+| `POST /loans/{id}/approve`, `/reject` | no | no | yes |
 
 - The person who prepares a loan never approves it: officers cannot approve, and approvers cannot check documents or score.
 - The applicant and the approver come from the session. The `applicant` and `approver` fields in the body are ignored.
+- Save who rejected a loan together with the reason. The name comes from the session, not from the body.
 - For an applicant, `GET /loans` only returns their own loans, whatever the parameters are. Another person's loan returns 404, so the answer does not reveal that it exists.
 
 **Done when** tests cover 401 without a session, 403 for each "no" in the table, 404 for another person's loan, and an `approver` in the body that is ignored.

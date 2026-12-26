@@ -23,7 +23,14 @@
   @if (current.status === 'REJECTED') {
     <p class="rejected" role="status">
       <mat-icon>block</mat-icon>
-      This loan was rejected. No further steps are possible.
+      <span>
+        This loan was rejected. No further steps are possible.
+        @if (current.rejectionReason) {
+          <span class="reason">Reason: {{ current.rejectionReason }}</span>
+        } @else if (current.risk === 'HIGH') {
+          <span class="reason">Reason: the credit score shows a high risk.</span>
+        }
+      </span>
     </p>
   } @else {
     <ol class="steps">
@@ -43,6 +50,7 @@
   }
 
   @if (admin()) {
+    <app-loan-review [loan]="current" />
     <app-loan-actions [loan]="current" (changed)="loan.set($event)" />
   } @else {
     <div class="next-up">

@@ -1,0 +1,26 @@
+<dl>
+  <div>
+    <dt>Customer</dt>
+    <dd class="value">{{ loan().applicant }}</dd>
+    <dd class="note">Applied {{ loan().createdAt | date: 'd MMM y' }}</dd>
+  </div>
+  <div class="score">
+    <dt>Credit score</dt>
+    <dd class="value">{{ loan().score ?? '–' }}</dd>
+    @if (loan().risk; as risk) {
+      <dd class="risk" [attr.data-risk]="risk">{{ risk | titlecase }} risk</dd>
+    }
+    <dd class="note">{{ loan().score ? 'From 300 to 850' : 'No score' }}</dd>
+  </div>
+  <div class="approvals">
+    <dt>Approvals</dt>
+    <dd class="value">
+      {{ loan().approvedBy?.length ?? 0 }} of {{ loan().requiredApprovals ?? 1 }}
+    </dd>
+    <dd class="note">
+      {{
+        loan().approvedBy?.length ? 'Approved by ' + loan().approvedBy?.join(', ') : 'Nobody yet'
+      }}
+    </dd>
+  </div>
+</dl>

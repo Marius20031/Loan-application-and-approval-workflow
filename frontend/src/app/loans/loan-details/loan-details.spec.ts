@@ -56,14 +56,16 @@ describe('LoanDetails', () => {
     expect(stepClasses()).toEqual(['done', 'done', 'done', 'done', 'done']);
   });
 
-  it('shows the actions to staff only', async () => {
+  it('shows the score, the approvals and the actions to staff only', async () => {
     get.mockReturnValue(of<Loan>({ id: 'abc', status: 'SUBMITTED', amount: 5000 }));
 
     await open('abc', true);
+    expect(page().querySelector('app-loan-review')).not.toBeNull();
     expect(page().querySelector('app-loan-actions')).not.toBeNull();
     expect(page().querySelector('.next-up')).toBeNull();
 
     await open('abc');
+    expect(page().querySelector('app-loan-review')).toBeNull();
     expect(page().querySelector('app-loan-actions')).toBeNull();
     expect(page().querySelector('.next-up')?.textContent).toContain('checking your documents');
   });
@@ -92,12 +94,17 @@ describe('LoanDetails', () => {
     expect(link).toBe(linked ? '/loans/abc/schedule' : null);
   });
 
-  it('explains when a loan was rejected', async () => {
-    get.mockReturnValue(of<Loan>({ id: 'abc', status: 'REJECTED', amount: 5000 }));
+  it.each<[string, Partial<Loan>, string | undefined]>([
+    ['by an approver', { rejectionReason: 'Income too low' }, 'Reason: Income too low'],
+    ['by its score', { risk: 'HIGH' }, 'Reason: the credit score shows a high risk.'],
+    ['without a saved reason', {}, undefined],
+  ])('tells the customer why a loan was rejected %s', async (_, more, reason) => {
+    get.mockReturnValue(of<Loan>({ id: 'abc', status: 'REJECTED', amount: 5000, ...more }));
 
     await open('abc');
 
-    expect(page().querySelector('.rejected')?.textContent).toContain('rejected');
+    expect(page().querySelector('.rejected')?.textContent).toContain('This loan was rejected');
+    expect(page().querySelector('.reason')?.textContent).toBe(reason);
     expect(page().querySelector('.steps')).toBeNull();
   });
 
