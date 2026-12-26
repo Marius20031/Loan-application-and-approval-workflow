@@ -8,8 +8,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 
+import com.loanworkflow.security.SecurityConfig;
+
 @WebMvcTest(LoanController.class)
-@Import({InMemoryLoanRepository.class, ApiExceptionHandler.class})
+@Import({InMemoryLoanRepository.class, ApiExceptionHandler.class, SecurityConfig.class})
 class LoanApprovalTest extends LoanApiTestBase {
 
     private String scoredLoan(String amount) throws Exception {
@@ -49,18 +51,18 @@ class LoanApprovalTest extends LoanApiTestBase {
     }
 
     @Test
-    void applicantCannotApproveTheirOwnLoan() throws Exception {
-        postJson(scoredLoan("5000") + "/approve", approver("carol")).andExpect(status().isConflict());
+    void anApproverCannotApproveTheirOwnLoan() throws Exception {
+        // "dan" applies for this loan, and then tries to approve it as an approver
+        String loan = createLoanAs("dan", "5000");
+        postEmpty(loan + "/documents");
+        postJson(loan + "/score", GOOD_PROFILE);
+
+        postJson(loan + "/approve", approver("dan")).andExpect(status().isConflict());
     }
 
     @Test
     void cannotApproveBeforeScoring() throws Exception {
         postJson(createLoan("5000") + "/approve", approver("anna")).andExpect(status().isConflict());
-    }
-
-    @Test
-    void missingApproverIsABadRequest() throws Exception {
-        postJson(scoredLoan("5000") + "/approve", "{}").andExpect(status().isBadRequest());
     }
 
     @Test
@@ -71,7 +73,7 @@ class LoanApprovalTest extends LoanApiTestBase {
         postEmpty(loan + "/disburse")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("REPAYING"));
-        mvc.perform(get(loan)).andExpect(jsonPath("$.status").value("REPAYING"));
+        getAsStaff(loan).andExpect(jsonPath("$.status").value("REPAYING"));
     }
 
     @Test

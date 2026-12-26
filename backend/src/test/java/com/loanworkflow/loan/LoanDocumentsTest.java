@@ -8,8 +8,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 
+import com.loanworkflow.security.SecurityConfig;
+
 @WebMvcTest(LoanController.class)
-@Import(InMemoryLoanRepository.class)
+@Import({InMemoryLoanRepository.class, ApiExceptionHandler.class, SecurityConfig.class})
 class LoanDocumentsTest extends LoanApiTestBase {
 
     @Test
@@ -26,7 +28,7 @@ class LoanDocumentsTest extends LoanApiTestBase {
         String loan = createLoan("5000");
         postEmpty(loan + "/documents");
 
-        mvc.perform(get(loan)).andExpect(jsonPath("$.status").value("DOCUMENTS_CHECKED"));
+        getAsStaff(loan).andExpect(jsonPath("$.status").value("DOCUMENTS_CHECKED"));
     }
 
     @Test

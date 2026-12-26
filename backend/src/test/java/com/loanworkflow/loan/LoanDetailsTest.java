@@ -8,18 +8,19 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 
+import com.loanworkflow.security.SecurityConfig;
+
 @WebMvcTest(LoanController.class)
-@Import({InMemoryLoanRepository.class, ApiExceptionHandler.class})
+@Import({InMemoryLoanRepository.class, ApiExceptionHandler.class, SecurityConfig.class})
 class LoanDetailsTest extends LoanApiTestBase {
 
     private String createFor(String applicant, String amount) throws Exception {
-        return postJson("/loans", "{\"applicant\":\"" + applicant + "\",\"amount\":" + amount + "}")
-                .andReturn().getResponse().getHeader("Location");
+        return createLoanAs(applicant, amount);
     }
 
     @Test
     void aNewLoanHasEmptyScoreAndApprovals() throws Exception {
-        mvc.perform(get(createFor("eva", "5000")))
+        getAsStaff(createFor("eva", "5000"))
                 .andExpect(jsonPath("$.applicant").value("eva"))
                 .andExpect(jsonPath("$.status").value("SUBMITTED"))
                 .andExpect(jsonPath("$.createdAt").isNotEmpty())
@@ -35,7 +36,7 @@ class LoanDetailsTest extends LoanApiTestBase {
         postEmpty(loan + "/documents");
         postJson(loan + "/score", GOOD_PROFILE);
 
-        mvc.perform(get(loan))
+        getAsStaff(loan)
                 .andExpect(jsonPath("$.status").value("SCORED"))
                 .andExpect(jsonPath("$.score").value(700))
                 .andExpect(jsonPath("$.risk").value("LOW"));
@@ -48,7 +49,7 @@ class LoanDetailsTest extends LoanApiTestBase {
         postJson(loan + "/score", GOOD_PROFILE);
         postJson(loan + "/approve", "{\"approver\":\"carol\"}");
 
-        mvc.perform(get(loan))
+        getAsStaff(loan)
                 .andExpect(jsonPath("$.status").value("SCORED"))
                 .andExpect(jsonPath("$.requiredApprovals").value(2))
                 .andExpect(jsonPath("$.approvedBy.length()").value(1))
@@ -61,7 +62,7 @@ class LoanDetailsTest extends LoanApiTestBase {
         postEmpty(loan + "/documents");
         postJson(loan + "/score", BAD_PROFILE);
 
-        mvc.perform(get(loan))
+        getAsStaff(loan)
                 .andExpect(jsonPath("$.status").value("REJECTED"))
                 .andExpect(jsonPath("$.risk").value("HIGH"))
                 .andExpect(jsonPath("$.score").isNumber());
@@ -69,7 +70,7 @@ class LoanDetailsTest extends LoanApiTestBase {
 
     @Test
     void aNewLoanHasNoHistory() throws Exception {
-        mvc.perform(get(createFor("eva", "5000") + "/history"))
+        getAsStaff(createFor("eva", "5000") + "/history")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
     }
@@ -80,7 +81,7 @@ class LoanDetailsTest extends LoanApiTestBase {
         postEmpty(loan + "/documents");
         postJson(loan + "/score", GOOD_PROFILE);
 
-        mvc.perform(get(loan + "/history"))
+        getAsStaff(loan + "/history")
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].from").value("SUBMITTED"))
                 .andExpect(jsonPath("$[0].to").value("DOCUMENTS_CHECKED"))
@@ -96,7 +97,7 @@ class LoanDetailsTest extends LoanApiTestBase {
         postJson(loan + "/score", GOOD_PROFILE);
         postJson(loan + "/approve", "{\"approver\":\"carol\"}");
 
-        mvc.perform(get(loan + "/history"))
+        getAsStaff(loan + "/history")
                 .andExpect(jsonPath("$.length()").value(2));
     }
 
@@ -106,7 +107,7 @@ class LoanDetailsTest extends LoanApiTestBase {
         postEmpty(loan + "/documents");
         postJson(loan + "/score", BAD_PROFILE);
 
-        mvc.perform(get(loan + "/history"))
+        getAsStaff(loan + "/history")
                 .andExpect(jsonPath("$.length()").value(3))
                 .andExpect(jsonPath("$[1].to").value("SCORED"))
                 .andExpect(jsonPath("$[2].from").value("SCORED"))
@@ -115,6 +116,6 @@ class LoanDetailsTest extends LoanApiTestBase {
 
     @Test
     void historyOfAnUnknownLoanIsNotFound() throws Exception {
-        mvc.perform(get("/loans/does-not-exist/history")).andExpect(status().isNotFound());
+        getAsStaff("/loans/does-not-exist/history").andExpect(status().isNotFound());
     }
 }

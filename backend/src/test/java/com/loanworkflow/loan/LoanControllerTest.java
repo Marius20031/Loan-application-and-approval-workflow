@@ -1,6 +1,7 @@
 package com.loanworkflow.loan;
 
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -11,19 +12,21 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+
+import com.loanworkflow.security.SecurityConfig;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 @WebMvcTest(LoanController.class)
-@Import(InMemoryLoanRepository.class)
+@Import({InMemoryLoanRepository.class, ApiExceptionHandler.class, SecurityConfig.class})
 class LoanControllerTest {
 
     @Autowired
     private MockMvc mvc;
 
     private ResultActions create(String json) throws Exception {
-        return mvc.perform(post("/loans").contentType(MediaType.APPLICATION_JSON).content(json));
+        return mvc.perform(post("/loans").with(user("carol").roles("APPLICANT")).contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
     private String createAndGetLocation(String json) throws Exception {
@@ -45,15 +48,22 @@ class LoanControllerTest {
     }
 
     @Test
-    void rejectsMissingApplicant() throws Exception {
-        create("{\"amount\":5000}").andExpect(status().isBadRequest());
+    void theApplicantComesFromTheSessionNotFromTheBody() throws Exception {
+        create("{\"applicant\":\"somebody-else\",\"amount\":5000}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.applicant").value("carol"));
+    }
+
+    @Test
+    void theAmountIsRequired() throws Exception {
+        create("{}").andExpect(status().isBadRequest());
     }
 
     @Test
     void createdLoanCanBeFetchedWithTheLocationHeader() throws Exception {
         String location = createAndGetLocation("{\"applicant\":\"carol\",\"amount\":5000}");
 
-        mvc.perform(get(location))
+        mvc.perform(get(location).with(user("carol").roles("APPLICANT")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SUBMITTED"))
                 .andExpect(jsonPath("$.amount").value(5000));
@@ -68,6 +78,6 @@ class LoanControllerTest {
 
     @Test
     void unknownLoanIsNotFound() throws Exception {
-        mvc.perform(get("/loans/does-not-exist")).andExpect(status().isNotFound());
+        mvc.perform(get("/loans/does-not-exist").with(user("olga").roles("OFFICER"))).andExpect(status().isNotFound());
     }
 }
