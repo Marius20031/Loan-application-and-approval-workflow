@@ -1,10 +1,10 @@
 import { Routes } from '@angular/router';
-import { customerGuard, staffGuard } from './auth/auth-guard';
+import { customerGuard, signedOutGuard, staffGuard } from './auth/auth-guard';
 import { Login } from './login/login';
 import { Shell } from './shell/shell';
 
 export const routes: Routes = [
-  { path: 'login', component: Login },
+  { path: 'login', component: Login, canActivate: [signedOutGuard] },
   {
     // Bank employees: officers and approvers.
     path: 'admin',

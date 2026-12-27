@@ -8,10 +8,10 @@ import {
   UrlTree,
   provideRouter,
 } from '@angular/router';
-import { customerGuard, staffGuard } from './auth-guard';
+import { customerGuard, signedOutGuard, staffGuard } from './auth-guard';
 import { AuthService } from './auth-service';
 
-describe('customerGuard and staffGuard', () => {
+describe('auth guards', () => {
   function run(guard: CanActivateFn, user: string | null, isStaff = false): true | string {
     TestBed.configureTestingModule({
       providers: [
@@ -44,6 +44,14 @@ describe('customerGuard and staffGuard', () => {
 
   it('send staff who open a customer page to the admin area', () => {
     expect(run(customerGuard, 'carol', true)).toBe('/admin');
+  });
+
+  it('open the login page only for people who are not signed in', () => {
+    expect(run(signedOutGuard, null)).toBe(true);
+    TestBed.resetTestingModule();
+    expect(run(signedOutGuard, 'alice')).toBe('/');
+    TestBed.resetTestingModule();
+    expect(run(signedOutGuard, 'carol', true)).toBe('/admin');
   });
 
   it('send everyone else to the login page', () => {
