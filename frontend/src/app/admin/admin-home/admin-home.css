@@ -128,4 +128,11 @@ h2 {
 
 .loans .num {
   text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.risk {
+  margin-left: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--mat-sys-on-surface-variant);
 }

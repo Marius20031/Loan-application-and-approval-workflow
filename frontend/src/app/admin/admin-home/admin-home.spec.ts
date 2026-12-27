@@ -12,6 +12,7 @@ const scored: Loan = {
   applicant: 'mihai',
   amount: 20000,
   status: 'SCORED',
+  createdAt: '2026-12-25T12:00:00Z',
   score: 730,
   risk: 'LOW',
   approvedBy: ['marius'],
@@ -74,7 +75,11 @@ describe('AdminHome', () => {
     expect(list).toHaveBeenCalledWith({ status: 'SCORED' });
     const row = page.querySelector('tbody tr')!;
     expect(row.textContent).toContain('mihai');
+    expect(row.textContent).toContain('20,000');
+    expect(row.textContent).toContain('25 Dec 2026');
+    expect(row.querySelector('.status')?.textContent).toBe('Scored');
     expect(row.textContent).toContain('730');
+    expect(row.textContent).toContain('Low risk');
     expect(row.textContent).toContain('1 of 2');
     expect(row.querySelector('a')?.getAttribute('href')).toBe('/admin/loans/abc-1');
   });
@@ -106,6 +111,8 @@ describe('AdminHome', () => {
     list.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
     const { page } = await show('carol', 'APPROVER');
 
-    expect(page.querySelector('[role="alert"]')?.textContent).toContain('Could not reach the server');
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain(
+      'Could not reach the server',
+    );
   });
 });

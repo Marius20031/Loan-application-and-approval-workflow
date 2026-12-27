@@ -1,3 +1,4 @@
+import { DatePipe, DecimalPipe, TitleCasePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -6,17 +7,22 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../auth/auth-service';
-import { Loan, LoanService, LoanStatus, STATUS_LABELS, errorMessage } from '../../loans/loan-service';
+import { Loan, LoanService, LoanStatus, errorMessage } from '../../loans/loan-service';
+import { StatusChip } from '../../loans/status-chip/status-chip';
 
 /** First page of the admin area: open a loan by its reference and see what the bank does for it. */
 @Component({
   imports: [
+    DatePipe,
+    DecimalPipe,
+    TitleCasePipe,
     ReactiveFormsModule,
     MatButtonModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
     RouterLink,
+    StatusChip,
   ],
   selector: 'app-admin-home',
   styleUrl: './admin-home.css',
@@ -31,8 +37,6 @@ export class AdminHome {
   protected readonly role = computed(() =>
     this.auth.role() === 'APPROVER' ? 'Approver' : 'Officer',
   );
-
-  protected readonly statusLabels = STATUS_LABELS;
 
   /** What each role works on first: an officer prepares the file, an approver decides. */
   protected readonly filters: { label: string; status?: LoanStatus }[] = [
