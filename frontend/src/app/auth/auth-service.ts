@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Service, computed, inject, signal } from '@angular/core';
-import { Observable, catchError, of, tap } from 'rxjs';
+import { Observable, catchError, finalize, of, tap } from 'rxjs';
 
 export type Role = 'APPLICANT' | 'OFFICER' | 'APPROVER';
 
@@ -18,6 +18,8 @@ export interface LoginResponse {
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly session = signal<LoginResponse | null>(null);
+  /** All tabs of a browser share the session cookie, so they tell each other when it changes. */
+  private readonly otherTabs = new BroadcastChannel('loan-workflow-session');
 
   /** Username of the signed-in user, or null. */
   readonly currentUser = computed(() => this.session()?.username ?? null);
@@ -27,10 +29,19 @@ export class AuthService {
   /** First page of the side this user belongs to. */
   readonly homeUrl = computed(() => (this.isStaff() ? '/admin' : '/'));
 
+  constructor() {
+    // Somebody signed in or out in another tab. Start again from the home page, so this tab
+    // never shows one user while the backend already sees another one.
+    this.otherTabs.onmessage = () => location.assign('/');
+  }
+
   login(username: string, password: string): Observable<LoginResponse> {
-    return this.http
-      .post<LoginResponse>('/api/login', { username, password })
-      .pipe(tap((response) => this.session.set(response)));
+    return this.http.post<LoginResponse>('/api/login', { username, password }).pipe(
+      tap((response) => {
+        this.session.set(response);
+        this.otherTabs.postMessage('signed in');
+      }),
+    );
   }
 
   /** Asks the backend who the session cookie belongs to; stays signed out when there is none. */
@@ -42,7 +53,11 @@ export class AuthService {
   }
 
   logout(): void {
-    this.http.post('/api/logout', {}).subscribe({ error: () => undefined });
+    this.http
+      .post('/api/logout', {})
+      // Only after the answer: before it, the other tabs would still find the old session
+      .pipe(finalize(() => this.otherTabs.postMessage('signed out')))
+      .subscribe({ error: () => undefined });
     this.clear();
   }
 

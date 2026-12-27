@@ -14,5 +14,11 @@ function sideGuard(side: 'customer' | 'staff'): CanActivateFn {
   };
 }
 
+/** The login page is only for people who are not signed in yet. */
+export const signedOutGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  return auth.currentUser() === null || inject(Router).parseUrl(auth.homeUrl());
+};
+
 export const customerGuard = sideGuard('customer');
 export const staffGuard = sideGuard('staff');

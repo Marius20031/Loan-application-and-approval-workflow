@@ -9,8 +9,16 @@ const CAROL: LoginResponse = { message: 'user connected', username: 'carol', rol
 describe('AuthService', () => {
   let service: AuthService;
   let http: HttpTestingController;
+  const channel = { postMessage: vi.fn(), onmessage: () => undefined };
 
   beforeEach(() => {
+    channel.postMessage.mockReset();
+    vi.stubGlobal(
+      'BroadcastChannel',
+      vi.fn(function () {
+        return channel;
+      }),
+    );
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
@@ -18,7 +26,10 @@ describe('AuthService', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    vi.unstubAllGlobals();
+  });
 
   it('posts the credentials to /api/login', () => {
     let response: LoginResponse | undefined;
@@ -88,5 +99,26 @@ describe('AuthService', () => {
     expect(http.expectOne('/api/logout').request.method).toBe('POST');
     expect(service.currentUser()).toBeNull();
     expect(service.role()).toBeNull();
+  });
+
+  it('tells the other tabs about a sign-in, and about a sign-out once the session has ended', () => {
+    service.login('alice', 'password123').subscribe();
+    expect(channel.postMessage).not.toHaveBeenCalled();
+    http.expectOne('/api/login').flush(ALICE);
+    expect(channel.postMessage).toHaveBeenCalledTimes(1);
+
+    service.logout();
+    expect(channel.postMessage).toHaveBeenCalledTimes(1);
+    http.expectOne('/api/logout').flush(null);
+    expect(channel.postMessage).toHaveBeenCalledTimes(2);
+  });
+
+  it('starts again from the home page when another tab changes the user', () => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', { assign });
+
+    channel.onmessage();
+
+    expect(assign).toHaveBeenCalledWith('/');
   });
 });
