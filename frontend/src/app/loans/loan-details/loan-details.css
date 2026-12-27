@@ -148,6 +148,11 @@ h1 {
   flex: none;
 }
 
+.rejected-by {
+  display: block;
+  margin-top: 0.25rem;
+}
+
 .reason {
   display: block;
   margin-top: 0.25rem;

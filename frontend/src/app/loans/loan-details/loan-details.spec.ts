@@ -109,6 +109,24 @@ describe('LoanDetails', () => {
     expect(page().querySelector('.steps')).toBeNull();
   });
 
+  it('shows who rejected a loan to staff only', async () => {
+    get.mockReturnValue(
+      of<Loan>({
+        id: 'abc',
+        status: 'REJECTED',
+        amount: 5000,
+        rejectionReason: 'Income too low',
+        rejectedBy: 'dan',
+      }),
+    );
+
+    await open('abc', true);
+    expect(page().querySelector('.rejected-by')?.textContent).toBe('Rejected by dan');
+
+    await open('abc');
+    expect(page().querySelector('.rejected-by')).toBeNull();
+  });
+
   it('says so when no loan has this reference', async () => {
     get.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
 

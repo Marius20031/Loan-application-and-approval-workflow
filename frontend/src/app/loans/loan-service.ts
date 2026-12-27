@@ -28,6 +28,7 @@ export interface Loan {
   requiredApprovals?: number;
   /** What the approver wrote. A loan rejected by its score has none. */
   rejectionReason?: string | null;
+  rejectedBy?: string | null;
 }
 
 /** One status change of a loan. */

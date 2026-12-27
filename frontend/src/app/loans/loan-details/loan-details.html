@@ -30,6 +30,9 @@
         } @else if (current.risk === 'HIGH') {
           <span class="reason">Reason: the credit score shows a high risk.</span>
         }
+        @if (admin() && current.rejectedBy) {
+          <span class="rejected-by">Rejected by {{ current.rejectedBy }}</span>
+        }
       </span>
     </p>
   } @else {
@@ -81,7 +84,7 @@
     <h1>Loan not found</h1>
     <p class="muted">
       No loan has the reference <span class="reference">{{ id() }}</span
-      >. Loans are kept in memory, so they disappear when the backend restarts.
+      >. Check it and try again.
     </p>
     @if (!admin()) {
       <a mat-flat-button routerLink="/loans/new">New application</a>

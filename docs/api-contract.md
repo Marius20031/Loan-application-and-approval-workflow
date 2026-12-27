@@ -9,7 +9,7 @@ What the backend and the frontend agreed to send each other. The frontend builds
 | 1 | [More fields on a loan](#1-more-fields-on-a-loan) | Done | Done | |
 | 2 | [List of loans](#2-list-of-loans) | Done | Done | item 1 |
 | 3 | [Status history](#3-status-history) | Done | Done | |
-| 4 | [Sessions and roles](#4-sessions-and-roles) | To do | To do | items 1 and 2 |
+| 4 | [Sessions and roles](#4-sessions-and-roles) | Done, except the `Secure` cookie in `prod` | Done | items 1 and 2 |
 | 5 | [Loan types and document upload](#5-loan-types-and-document-upload-draft) | Draft, do not build yet | Draft | the team agrees on it |
 
 ## How to work with this file
@@ -39,12 +39,16 @@ What the backend and the frontend agreed to send each other. The frontend builds
 
 | Endpoint | Body or parameters | Answer |
 |----------|--------------------|--------|
-| `POST /login` | `username`, `password` | `message`, `username`, `role` |
-| `POST /loans` | `applicant`, `amount` | 201 and the loan |
+| `POST /login` | `username`, `password` | `message`, `username`, `role`, and the session cookie |
+| `GET /me` | | `username`, `role` |
+| `POST /logout` | | 204 |
+| `POST /loans` | `amount` | 201 and the loan |
+| `GET /loans` | `status`, `applicant`, both optional | list of loans |
 | `GET /loans/{id}` | | the loan |
+| `GET /loans/{id}/history` | | list of `from`, `to`, `at` |
 | `POST /loans/{id}/documents` | | the loan |
 | `POST /loans/{id}/score` | `monthlyIncome`, `monthlyDebt`, `yearsEmployed`, `missedPayments` | `id`, `status`, `score`, `risk` |
-| `POST /loans/{id}/approve` | `approver` | the loan |
+| `POST /loans/{id}/approve` | | the loan |
 | `POST /loans/{id}/reject` | `reason` (400 without it, 409 once the loan is approved) | the loan |
 | `POST /loans/{id}/disburse` | | the loan |
 | `POST /loans/{id}/hold` (from #46) | | the loan |
@@ -71,14 +75,15 @@ Every endpoint that returns the loan returns this:
   "risk": "MEDIUM",
   "approvedBy": ["carol"],
   "requiredApprovals": 2,
-  "rejectionReason": null
+  "rejectionReason": null,
+  "rejectedBy": null
 }
 ```
 
 - `score` and `risk` are `null` until the loan is scored. A rejected loan keeps its score.
 - `approvedBy` has the usernames in the order they approved, and is `[]` when nobody did.
 - `requiredApprovals` is 1 up to and including 10,000, and 2 above.
-- `rejectionReason` is the text an approver wrote. It is `null` when the score rejected the loan.
+- `rejectionReason` is the text an approver wrote. `rejectedBy` is their username. Both are `null` when the score rejected the loan.
 - `POST /loans/{id}/score` keeps its own answer.
 
 **Done when** tests cover a new loan, a scored loan, and a loan above 10,000 with one approval.

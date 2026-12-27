@@ -29,6 +29,7 @@
         <tr>
           <th>Customer</th>
           <th class="num">Amount</th>
+          <th>Applied</th>
           <th>Status</th>
           <th>Score</th>
           <th>Approvals</th>
@@ -39,9 +40,15 @@
         @for (loan of list(); track loan.id) {
           <tr>
             <td>{{ loan.applicant }}</td>
-            <td class="num">{{ loan.amount }}</td>
-            <td>{{ statusLabels[loan.status] }}</td>
-            <td>{{ loan.score ?? '–' }} {{ loan.risk ?? '' }}</td>
+            <td class="num">{{ loan.amount | number: '1.0-2' }}</td>
+            <td>{{ loan.createdAt | date: 'd MMM y, HH:mm' }}</td>
+            <td><app-status-chip [status]="loan.status" /></td>
+            <td>
+              {{ loan.score ?? '–' }}
+              @if (loan.risk; as risk) {
+                <span class="risk">{{ risk | titlecase }} risk</span>
+              }
+            </td>
             <td>{{ approvals(loan) }}</td>
             <td><a mat-button [routerLink]="['/admin/loans', loan.id]">Open</a></td>
           </tr>
