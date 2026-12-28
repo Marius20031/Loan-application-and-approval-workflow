@@ -36,12 +36,16 @@ export class AuthService {
   }
 
   login(username: string, password: string): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>('/api/login', { username, password }).pipe(
-      tap((response) => {
-        this.session.set(response);
-        this.otherTabs.postMessage('signed in');
-      }),
-    );
+    return this.http
+      .post<LoginResponse>('/api/login', { username, password })
+      .pipe(tap((response) => this.start(response)));
+  }
+
+  /** Creates a customer account and signs in with it. Accounts for staff are not made here. */
+  register(username: string, password: string): Observable<LoginResponse> {
+    return this.http
+      .post<LoginResponse>('/api/register', { username, password })
+      .pipe(tap((response) => this.start(response)));
   }
 
   /** Asks the backend who the session cookie belongs to; stays signed out when there is none. */
@@ -64,5 +68,10 @@ export class AuthService {
   /** Forgets the user here only, for example when the backend says the session has ended. */
   clear(): void {
     this.session.set(null);
+  }
+
+  private start(response: LoginResponse): void {
+    this.session.set(response);
+    this.otherTabs.postMessage('signed in');
   }
 }
