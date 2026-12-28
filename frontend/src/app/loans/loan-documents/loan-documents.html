@@ -1,0 +1,127 @@
+@if (documents.error()) {
+  <p class="error" role="alert">
+    Could not load the documents.
+    <button mat-button type="button" (click)="documents.reload()">Try again</button>
+  </p>
+}
+
+@if (list().length) {
+  <ul>
+    @for (document of list(); track document.type) {
+      <li [attr.data-status]="document.file?.status ?? 'MISSING'">
+        <div class="row">
+          <div class="what">
+            <strong>{{ labels[document.type] }}</strong>
+            @if (document.file; as file) {
+              <span class="muted">
+                <a [href]="url(file)" target="_blank" rel="noopener">{{ file.name }}</a>
+                added {{ file.uploadedAt | date: 'd MMM y' }}
+                @if (file.expiryDate) {
+                  · valid until {{ file.expiryDate | date: 'd MMM y' }}
+                }
+              </span>
+              @if (file.rejectionReason) {
+                <span class="reason">Reason: {{ file.rejectionReason }}</span>
+              }
+            }
+          </div>
+
+          <span class="state">
+            @if (saving() === document.type) {
+              Saving...
+            } @else {
+              {{ document.file ? statusLabels[document.file.status] : 'Not added yet' }}
+            }
+          </span>
+
+          @if (canUpload() && document.file?.status !== 'VERIFIED') {
+            <input
+              #picker
+              hidden
+              type="file"
+              accept=".pdf,.png,.jpg,.jpeg"
+              (change)="upload(document.type, picker)"
+            />
+            <button
+              mat-stroked-button
+              type="button"
+              [disabled]="saving()"
+              [attr.aria-label]="
+                (document.file ? 'Replace file: ' : 'Add file: ') + labels[document.type]
+              "
+              (click)="picker.click()"
+            >
+              <mat-icon>upload_file</mat-icon>
+              {{ document.file ? 'Replace file' : 'Add file' }}
+            </button>
+          }
+
+          @if (canReview() && document.file; as file) {
+            @if (file.status === 'PENDING' && open()?.fileId !== file.id) {
+              <div class="buttons">
+                <button
+                  mat-stroked-button
+                  class="accept"
+                  type="button"
+                  [disabled]="saving()"
+                  [attr.aria-label]="'Accept: ' + labels[document.type]"
+                  (click)="startAccept(document.type, file)"
+                >
+                  Accept
+                </button>
+                <button
+                  mat-button
+                  class="start-reject"
+                  type="button"
+                  [disabled]="saving()"
+                  [attr.aria-label]="'Reject: ' + labels[document.type]"
+                  (click)="startReject(file)"
+                >
+                  Reject
+                </button>
+              </div>
+            }
+          }
+        </div>
+
+        @if (document.file; as file) {
+          @if (open()?.fileId === file.id && open()?.form === 'accept') {
+            <form [formGroup]="acceptForm" (ngSubmit)="accept(document.type, file)" novalidate>
+              <mat-form-field appearance="outline">
+                <mat-label>Valid until</mat-label>
+                <input matInput type="date" max="9999-12-31" formControlName="expiryDate" />
+                <mat-hint>The date on the card.</mat-hint>
+                <mat-error>Enter a date that is not in the past.</mat-error>
+              </mat-form-field>
+              <div class="buttons">
+                <button mat-flat-button type="submit" [disabled]="saving()">Accept</button>
+                <button mat-button type="button" (click)="open.set(null)">Cancel</button>
+              </div>
+            </form>
+          } @else if (open()?.fileId === file.id) {
+            <form [formGroup]="rejectForm" (ngSubmit)="reject(document.type, file)" novalidate>
+              <mat-form-field appearance="outline" class="wide">
+                <mat-label>Why is it rejected?</mat-label>
+                <input matInput maxlength="500" formControlName="reason" />
+                <mat-hint>The customer will read this.</mat-hint>
+                <mat-error>Enter a reason.</mat-error>
+              </mat-form-field>
+              <div class="buttons">
+                <button mat-flat-button class="danger" type="submit" [disabled]="saving()">
+                  Reject
+                </button>
+                <button mat-button type="button" (click)="open.set(null)">Cancel</button>
+              </div>
+            </form>
+          }
+        }
+
+        @if (error(); as problem) {
+          @if (problem.type === document.type) {
+            <p class="error" role="alert">{{ problem.text }}</p>
+          }
+        }
+      </li>
+    }
+  </ul>
+}

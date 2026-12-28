@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../auth/auth-service';
+import { DocumentService } from '../document-service';
 import { Loan, LoanService, LoanStatus } from '../loan-service';
 import { LoanDetails } from './loan-details';
 
@@ -12,6 +13,8 @@ describe('LoanDetails', () => {
   const get = vi.fn();
   const payments = () =>
     of([{ number: 1, status: 'OPEN', dueDate: '2027-01-28', payment: 100, remainingBalance: 0 }]);
+
+  const list = () => of([{ type: 'TAX_RECORD', file: null }]);
 
   async function open(id: string, admin = false) {
     fixture = TestBed.createComponent(LoanDetails);
@@ -27,6 +30,7 @@ describe('LoanDetails', () => {
       providers: [
         provideRouter([]),
         { provide: LoanService, useValue: { get, history: () => of([]), payments } },
+        { provide: DocumentService, useValue: { list } },
         {
           provide: AuthService,
           useValue: { currentUser: signal('carol'), role: signal('APPROVER') },
@@ -108,6 +112,39 @@ describe('LoanDetails', () => {
     await open('abc', true);
     expect(page().querySelector('app-loan-payments')).not.toBeNull();
     expect(page().querySelector('app-loan-payments button')).toBeNull();
+  });
+
+  it('lets the customer add documents until they are checked', async () => {
+    const loan: Loan = { id: 'abc', status: 'SUBMITTED', amount: 5000, loanType: 'MORTGAGE' };
+    get.mockReturnValue(of(loan));
+    await open('abc');
+    expect(page().querySelector('.label')?.textContent).toBe('Mortgage');
+    expect(page().querySelector('.documents button')?.textContent).toContain('Add file');
+
+    get.mockReturnValue(of<Loan>({ ...loan, status: 'SCORED' }));
+    await open('abc');
+    expect(page().querySelector('.documents li')).not.toBeNull();
+    expect(page().querySelector('.documents button')).toBeNull();
+  });
+
+  it('shows the documents to staff once, inside the document check', async () => {
+    get.mockReturnValue(
+      of<Loan>({ id: 'abc', status: 'SUBMITTED', amount: 5000, loanType: 'PERSONAL' }),
+    );
+
+    await open('abc', true);
+
+    expect(page().querySelectorAll('app-loan-documents').length).toBe(1);
+    expect(page().querySelector('app-loan-actions app-loan-documents')).not.toBeNull();
+  });
+
+  it('has no documents while the backend does not keep them', async () => {
+    get.mockReturnValue(of<Loan>({ id: 'abc', status: 'SUBMITTED', amount: 5000 }));
+
+    await open('abc');
+
+    expect(page().querySelector('.label')?.textContent).toBe('Loan amount');
+    expect(page().querySelector('app-loan-documents')).toBeNull();
   });
 
   it.each<[string, Partial<Loan>, string | undefined]>([

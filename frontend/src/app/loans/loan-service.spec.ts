@@ -18,11 +18,11 @@ describe('LoanService', () => {
   afterEach(() => http.verify());
 
   it('creates a loan', () => {
-    service.create(25000).subscribe();
+    service.create(25000, 'MORTGAGE').subscribe();
 
     const req = http.expectOne('/api/loans');
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ amount: 25000 });
+    expect(req.request.body).toEqual({ amount: 25000, loanType: 'MORTGAGE' });
     req.flush({ id: 'abc', status: 'SUBMITTED', amount: 25000 });
   });
 

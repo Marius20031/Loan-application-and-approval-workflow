@@ -3,6 +3,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../auth/auth-service';
+import { DocumentService } from '../document-service';
 import { Loan, LoanService, LoanStatus } from '../loan-service';
 import { LoanActions } from './loan-actions';
 
@@ -15,16 +16,18 @@ describe('LoanActions', () => {
     reject: vi.fn(),
     disburse: vi.fn(),
   };
+  const list = vi.fn();
   const changed = vi.fn();
   const role = signal('APPROVER');
 
-  async function show(status: LoanStatus, approvedBy: string[] = []) {
+  async function show(status: LoanStatus, approvedBy: string[] = [], loanType?: Loan['loanType']) {
     fixture = TestBed.createComponent(LoanActions);
     fixture.componentRef.setInput('loan', {
       id: 'abc',
       status,
       amount: 25000,
       approvedBy,
+      loanType,
     } satisfies Loan);
     fixture.componentInstance.changed.subscribe(changed);
     await fixture.whenStable();
@@ -38,6 +41,7 @@ describe('LoanActions', () => {
       imports: [LoanActions],
       providers: [
         { provide: LoanService, useValue: api },
+        { provide: DocumentService, useValue: { list, fileUrl: () => '/file' } },
         { provide: AuthService, useValue: { currentUser: signal('carol'), role } },
       ],
     }).compileComponents();
@@ -72,6 +76,29 @@ describe('LoanActions', () => {
 
     expect(api.checkDocuments).toHaveBeenCalledWith('abc');
     expect(changed).toHaveBeenCalledWith(expect.objectContaining({ status: 'DOCUMENTS_CHECKED' }));
+  });
+
+  it.each<[string, boolean]>([
+    ['PENDING', false],
+    ['VERIFIED', true],
+  ])('with a document that is %s, can finish the document check: %s', async (status, ready) => {
+    role.set('OFFICER');
+    list.mockReturnValue(of([{ type: 'TAX_RECORD', file: { id: 'f1', name: 'a.pdf', status } }]));
+
+    await show('SUBMITTED', [], 'PERSONAL');
+
+    expect(page().querySelector<HTMLButtonElement>('.complete')!.disabled).toBe(!ready);
+    expect(page().querySelector('app-loan-documents .accept') !== null).toBe(!ready);
+  });
+
+  it('shows the documents to an approver without letting them decide', async () => {
+    const file = { id: 'f1', name: 'a.pdf', status: 'PENDING' };
+    list.mockReturnValue(of([{ type: 'TAX_RECORD', file }]));
+
+    await show('SUBMITTED', [], 'PERSONAL');
+
+    expect(page().querySelector('app-loan-documents a')).not.toBeNull();
+    expect(page().querySelector('button')).toBeNull();
   });
 
   it('scores the applicant and passes the score and risk on to the page', async () => {

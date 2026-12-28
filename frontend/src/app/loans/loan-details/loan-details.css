@@ -132,6 +132,23 @@ h1 {
   gap: 0.75rem;
 }
 
+.documents {
+  margin-top: 2rem;
+}
+
+.documents h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.documents .muted {
+  margin: 0 0 1rem;
+}
+
 .rejected,
 .error {
   display: flex;

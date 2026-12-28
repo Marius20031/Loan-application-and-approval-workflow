@@ -11,6 +11,10 @@
         <dl class="summary">
           <dt>Reference</dt>
           <dd class="reference">{{ loan.id }}</dd>
+          @if (loan.loanType) {
+            <dt>Type</dt>
+            <dd class="type">{{ typeLabels[loan.loanType] }}</dd>
+          }
           <dt>Amount</dt>
           <dd>{{ loan.amount | number: '1.0-2' }}</dd>
           <dt>Status</dt>
@@ -19,13 +23,17 @@
           </dd>
         </dl>
 
+        @if (loan.loanType) {
+          <p class="next">Next, add your documents. An officer checks them after that.</p>
+        }
+
         <div class="done-actions">
           <button mat-stroked-button type="button" (click)="startOver()">
             <mat-icon>add</mat-icon>
             New application
           </button>
           <a mat-flat-button class="view" [routerLink]="['/loans', loan.id]">
-            View loan
+            {{ loan.loanType ? 'Add documents' : 'View loan' }}
             <mat-icon iconPositionEnd>arrow_forward</mat-icon>
           </a>
         </div>
@@ -36,6 +44,15 @@
           <mat-label>Applicant</mat-label>
           <input matInput formControlName="applicant" readonly />
           <mat-error>Applicant is required.</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Loan type</mat-label>
+          <mat-select formControlName="loanType">
+            @for (type of types; track type) {
+              <mat-option [value]="type">{{ typeLabels[type] }}</mat-option>
+            }
+          </mat-select>
         </mat-form-field>
 
         <mat-form-field appearance="outline">

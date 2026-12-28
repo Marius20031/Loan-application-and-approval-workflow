@@ -1,0 +1,109 @@
+:host {
+  display: block;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 8px;
+  background: var(--mat-sys-surface);
+  list-style: none;
+}
+
+li {
+  padding: 0.9rem 1.25rem;
+}
+
+li + li {
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  min-height: 40px;
+}
+
+.what {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.what strong {
+  font-weight: 500;
+}
+
+.muted {
+  font-size: 0.85rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.muted a {
+  color: var(--mat-sys-primary);
+  overflow-wrap: anywhere;
+}
+
+.state,
+.reason {
+  font-size: 0.85rem;
+}
+
+.state {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+[data-status='VERIFIED'] .state {
+  font-weight: 500;
+  color: var(--brand-navy);
+}
+
+[data-status='REJECTED'] .state,
+[data-status='EXPIRED'] .state {
+  font-weight: 500;
+  color: var(--mat-sys-error);
+}
+
+.reason {
+  color: var(--mat-sys-error);
+  overflow-wrap: anywhere;
+}
+
+.buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.start-reject {
+  --mat-button-text-label-text-color: var(--mat-sys-error);
+}
+
+.danger {
+  --mat-button-filled-container-color: var(--mat-sys-error);
+  --mat-button-filled-label-text-color: var(--mat-sys-on-error);
+}
+
+form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 1rem 0 0.25rem;
+}
+
+.wide {
+  flex: 1 1 260px;
+}
+
+.error {
+  margin: 0.75rem 0 0;
+  padding: 0.6rem 0.9rem;
+  border-radius: 8px;
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+}
