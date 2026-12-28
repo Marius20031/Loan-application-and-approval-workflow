@@ -163,4 +163,16 @@ class JpaLoanRepositoryAdapterTest {
 
         assertEquals(LoanStatus.CLOSED, adapter.findById(id).orElseThrow().loan().status());
     }
+
+    @Test
+    void theLoanTypeIsSavedAndReadBack() {
+        LoanService loan = TestDataMother.createSubmittedLoanService();
+        loan.setLoanType(com.loanworkflow.loan.LoanType.MORTGAGE);
+        String id = adapter.save(loan);
+
+        adapter.clearCache();
+
+        assertEquals(com.loanworkflow.loan.LoanType.MORTGAGE, adapter.findById(id).orElseThrow().loanType());
+        assertEquals(com.loanworkflow.loan.LoanType.MORTGAGE, loanApplicationRepository.findById(id).orElseThrow().getLoanType());
+    }
 }

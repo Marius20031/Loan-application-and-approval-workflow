@@ -30,7 +30,7 @@ import com.loanworkflow.scoring.ScoreResult;
 @RestController
 public class LoanController {
 
-    public record CreateLoanRequest(String applicant, BigDecimal amount) {
+    public record CreateLoanRequest(String applicant, BigDecimal amount, String loanType) {
     }
 
     public record RejectRequest(String reason) {
@@ -61,6 +61,7 @@ public class LoanController {
                 request.amount(),
                 new RuleBasedScoringStrategy(),
                 Clock.systemUTC());
+        loan.setLoanType(loanTypeFrom(request.loanType()));
         String id = repository.save(loan);
         return ResponseEntity.created(URI.create("/loans/" + id)).body(toResponse(id, loan));
     }
@@ -191,6 +192,18 @@ public class LoanController {
         };
     }
 
+    // Without a loan type the loan is PERSONAL
+    private static LoanType loanTypeFrom(String value) {
+        if (value == null || value.isBlank()) {
+            return LoanType.PERSONAL;
+        }
+        try {
+            return LoanType.valueOf(value);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("unknown loan type: " + value);
+        }
+    }
+
     private static boolean isApplicant(Authentication who) {
         return who.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_APPLICANT"));
     }
@@ -224,6 +237,7 @@ public class LoanController {
                 loan.rejectionReason(),
                 loan.rejectedBy(),
                 loan.terms(),
-                loan.overduePayments());
+                loan.overduePayments(),
+                loan.loanType());
     }
 }

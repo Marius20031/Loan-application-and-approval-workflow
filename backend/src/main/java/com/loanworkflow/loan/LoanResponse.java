@@ -20,5 +20,6 @@ public record LoanResponse(
         String rejectionReason,
         String rejectedBy,
         LoanTerms terms,
-        int overduePayments) {
+        int overduePayments,
+        LoanType loanType) {
 }

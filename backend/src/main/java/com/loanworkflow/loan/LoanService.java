@@ -38,6 +38,7 @@ public class LoanService {
     private ScoreResult scoreResult;
     private java.time.Instant createdAt;
     private LoanTerms terms;
+    private LoanType loanType = LoanType.PERSONAL;
     // When each payment was made. Payments are made in order, so the list is payment 1, 2, 3...
     private final List<Instant> paidAt = new ArrayList<>();
 
@@ -68,6 +69,14 @@ public class LoanService {
 
     public String id() {
         return id;
+    }
+
+    public LoanType loanType() {
+        return loanType;
+    }
+
+    public void setLoanType(LoanType loanType) {
+        this.loanType = loanType != null ? loanType : LoanType.PERSONAL;
     }
 
     /** When the loan was created. */

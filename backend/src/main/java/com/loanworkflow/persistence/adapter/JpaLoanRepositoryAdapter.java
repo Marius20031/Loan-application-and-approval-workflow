@@ -82,6 +82,7 @@ public class JpaLoanRepositoryAdapter implements LoanRepository {
                 });
 
         entity.setAmount(loan.amount());
+        entity.setLoanType(loan.loanType());
         entity.setStatus(loan.loan().status());
         entity.setRejectionReason(loan.rejectionReason());
         entity.setRejectedBy(loan.rejectedBy());
@@ -205,6 +206,7 @@ public class JpaLoanRepositoryAdapter implements LoanRepository {
         );
         loanService.setId(entity.getId());
         loanService.setCreatedAt(entity.getCreatedAt());
+        loanService.setLoanType(entity.getLoanType());
         loanService.restoreRejectionReason(entity.getRejectionReason());
         loanService.restoreRejectedBy(entity.getRejectedBy());
         if (entity.getTermsMethod() != null && entity.getTermsRate() != null && entity.getTermsMonths() != null) {
