@@ -23,6 +23,8 @@ abstract class LoanApiTestBase {
     static final String BAD_PROFILE =
             "{\"monthlyIncome\":5000,\"monthlyDebt\":3000,\"yearsEmployed\":1,\"missedPayments\":2}";
 
+    static final String TERMS = "{\"method\":\"annuity\",\"rate\":10,\"months\":12}";
+
     /** The customer who applies in these tests. */
     static final String APPLICANT = "carol";
 

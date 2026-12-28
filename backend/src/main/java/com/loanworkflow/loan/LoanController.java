@@ -36,6 +36,13 @@ public class LoanController {
     public record RejectRequest(String reason) {
     }
 
+    public record DisburseRequest(String method, BigDecimal rate, Integer months) {
+    }
+
+    // number is a whole number: a value like 1.5 is refused instead of being cut to 1
+    public record PayRequest(Integer number) {
+    }
+
     private final LoanRepository repository;
 
     public LoanController(LoanRepository repository) {
@@ -133,9 +140,14 @@ public class LoanController {
 
     // The money is paid out and the repayment period starts
     @PostMapping("/loans/{id}/disburse")
-    public LoanResponse disburse(@PathVariable String id) {
+    public LoanResponse disburse(@PathVariable String id, @RequestBody DisburseRequest request) {
+        if (request.months() == null) {
+            throw new IllegalArgumentException("months must be a whole number from 1 to 360");
+        }
+        // Wrong terms are refused before the loan changes
+        LoanTerms terms = new LoanTerms(request.method(), request.rate(), request.months());
         LoanService loan = find(id);
-        loan.disburse();
+        loan.disburse(terms);
         repository.save(loan);
         return toResponse(id, loan);
     }
@@ -151,6 +163,24 @@ public class LoanController {
             throw new IllegalArgumentException("rate must not be negative and months must be positive");
         }
         return findFor(id, who).repaymentSchedule(strategyFor(method), rate, months);
+    }
+
+    // One entry for each month: what is due, when, and whether it was paid
+    @GetMapping("/loans/{id}/payments")
+    public List<Payment> payments(@PathVariable String id, Authentication who) {
+        return findFor(id, who).payments();
+    }
+
+    // The customer pays the next month in full. No real money moves.
+    @PostMapping("/loans/{id}/payments")
+    public LoanResponse pay(@PathVariable String id, @RequestBody PayRequest request, Authentication who) {
+        if (request.number() == null) {
+            throw new IllegalArgumentException("number is required");
+        }
+        LoanService loan = findFor(id, who);
+        loan.pay(request.number());
+        repository.save(loan);
+        return toResponse(id, loan);
     }
 
     private static RepaymentStrategy strategyFor(String method) {
@@ -192,6 +222,8 @@ public class LoanController {
                 List.copyOf(loan.approval().approvedBy()),
                 loan.approval().requiredApprovals(),
                 loan.rejectionReason(),
-                loan.rejectedBy());
+                loan.rejectedBy(),
+                loan.terms(),
+                loan.overduePayments());
     }
 }

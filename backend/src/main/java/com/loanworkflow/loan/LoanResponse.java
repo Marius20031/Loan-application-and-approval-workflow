@@ -18,5 +18,7 @@ public record LoanResponse(
         List<String> approvedBy,
         int requiredApprovals,
         String rejectionReason,
-        String rejectedBy) {
+        String rejectedBy,
+        LoanTerms terms,
+        int overduePayments) {
 }

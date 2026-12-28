@@ -11,7 +11,7 @@ What the backend and the frontend agreed to send each other. The frontend builds
 | 3 | [Status history](#3-status-history) | Done | Done | |
 | 4 | [Sessions and roles](#4-sessions-and-roles) | Done, except the `Secure` cookie in `prod` | Done | items 1 and 2 |
 | 5 | [Loan types and document upload](#5-loan-types-and-document-upload) | To do | Done | item 6, both change the same files |
-| 6 | [Repayments](#6-repayments) | To do | Done | |
+| 6 | [Repayments](#6-repayments) | Done | Done | |
 | 7 | [Register](#7-register) | Done | Done | |
 
 ## How to work with this file
@@ -53,8 +53,10 @@ What the backend and the frontend agreed to send each other. The frontend builds
 | `POST /loans/{id}/score` | `monthlyIncome`, `monthlyDebt`, `yearsEmployed`, `missedPayments` | `id`, `status`, `score`, `risk` |
 | `POST /loans/{id}/approve` | | the loan |
 | `POST /loans/{id}/reject` | `reason` (400 without it, 409 once the loan is approved) | the loan |
-| `POST /loans/{id}/disburse` | | the loan |
+| `POST /loans/{id}/disburse` | `method`, `rate`, `months` | the loan |
 | `POST /loans/{id}/hold` (from #46) | | the loan |
+| `GET /loans/{id}/payments` | | list of `number`, `dueDate`, `payment`, `principal`, `interest`, `remainingBalance`, `status`, `paidAt` |
+| `POST /loans/{id}/payments` | `number` | the loan |
 | `GET /loans/{id}/schedule` | `method`, `rate`, `months` | list of `number`, `payment`, `principal`, `interest`, `remainingBalance` |
 
 "The loan" has the fields of item 1.

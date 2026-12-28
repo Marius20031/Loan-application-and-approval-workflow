@@ -1,6 +1,8 @@
 package com.loanworkflow.persistence.adapter;
 
+import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -14,10 +16,12 @@ import com.loanworkflow.approval.User;
 import com.loanworkflow.loan.LoanApplication;
 import com.loanworkflow.loan.LoanRepository;
 import com.loanworkflow.loan.LoanService;
+import com.loanworkflow.loan.LoanTerms;
 import com.loanworkflow.loan.LoanStatus;
 import com.loanworkflow.loan.StatusChange;
 import com.loanworkflow.persistence.entity.ApprovalRecordEntity;
 import com.loanworkflow.persistence.entity.LoanApplicationEntity;
+import com.loanworkflow.persistence.entity.LoanPaymentEntity;
 import com.loanworkflow.persistence.entity.StatusChangeEntity;
 import com.loanworkflow.persistence.entity.UserEntity;
 import com.loanworkflow.persistence.repository.LoanApplicationRepository;
@@ -102,6 +106,14 @@ public class JpaLoanRepositoryAdapter implements LoanRepository {
             }
         }
 
+        if (loan.terms() != null) {
+            entity.setTerms(loan.terms().method(), loan.terms().rate(), loan.terms().months());
+        }
+        // Only the payments that were made are saved; the unique constraint allows each number once
+        for (int i = entity.getPayments().size(); i < loan.paidAt().size(); i++) {
+            entity.addPayment(new LoanPaymentEntity(i + 1, loan.paidAt().get(i)));
+        }
+
         List<StatusChange> domainHistory = loan.loan().history();
         int existingCount = entity.getStatusHistory().size();
         if (domainHistory.size() > existingCount) {
@@ -117,7 +129,14 @@ public class JpaLoanRepositoryAdapter implements LoanRepository {
             }
         }
 
-        loanApplicationRepository.save(entity);
+        try {
+            loanApplicationRepository.saveAndFlush(entity);
+        } catch (RuntimeException e) {
+            // The loan in memory has a change that is not in the database: forget it, so the next
+            // read comes from the database
+            activeLoans.remove(id);
+            throw e;
+        }
         activeLoans.put(id, loan);
         return id;
     }
@@ -188,6 +207,11 @@ public class JpaLoanRepositoryAdapter implements LoanRepository {
         loanService.setCreatedAt(entity.getCreatedAt());
         loanService.restoreRejectionReason(entity.getRejectionReason());
         loanService.restoreRejectedBy(entity.getRejectedBy());
+        if (entity.getTermsMethod() != null && entity.getTermsRate() != null && entity.getTermsMonths() != null) {
+            loanService.restoreTerms(new LoanTerms(
+                    entity.getTermsMethod(), entity.getTermsRate(), entity.getTermsMonths()));
+        }
+        loanService.restorePayments(entity.getPayments().stream().map(LoanPaymentEntity::getPaidAt).toList());
         if (entity.getScore() != null && entity.getRisk() != null) {
             loanService.restoreScore(new ScoreResult(entity.getScore(), entity.getRisk()));
         }

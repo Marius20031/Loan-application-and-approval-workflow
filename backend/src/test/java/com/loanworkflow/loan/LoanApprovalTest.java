@@ -70,7 +70,7 @@ class LoanApprovalTest extends LoanApiTestBase {
         String loan = scoredLoan("5000");
         postJson(loan + "/approve", approver("anna"));
 
-        postEmpty(loan + "/disburse")
+        postJson(loan + "/disburse", TERMS)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("REPAYING"));
         getAsStaff(loan).andExpect(jsonPath("$.status").value("REPAYING"));
@@ -78,6 +78,6 @@ class LoanApprovalTest extends LoanApiTestBase {
 
     @Test
     void cannotDisburseBeforeApproval() throws Exception {
-        postEmpty(scoredLoan("5000") + "/disburse").andExpect(status().isConflict());
+        postJson(scoredLoan("5000") + "/disburse", TERMS).andExpect(status().isConflict());
     }
 }

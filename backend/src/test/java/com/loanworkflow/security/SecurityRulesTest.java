@@ -63,6 +63,7 @@ class SecurityRulesTest {
             "POST, /loans", "GET, /loans", "GET, /loans/abc", "GET, /loans/abc/history",
             "GET, /loans/abc/schedule", "POST, /loans/abc/documents", "POST, /loans/abc/score",
             "POST, /loans/abc/approve", "POST, /loans/abc/reject", "POST, /loans/abc/disburse",
+            "GET, /loans/abc/payments", "POST, /loans/abc/payments",
             "GET, /me", "POST, /logout"})
     void everyEndpointExceptLoginNeedsASession(String method, String path) throws Exception {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request(
@@ -118,7 +119,8 @@ class SecurityRulesTest {
         String loan = scoredLoan("amy", "1000");
         mvc.perform(post(loan + "/approve").with(approver("dan")));
 
-        mvc.perform(post(loan + "/disburse").with(approver("dan"))).andExpect(status().isOk());
+        mvc.perform(post(loan + "/disburse").with(approver("dan")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"method\":\"annuity\",\"rate\":10,\"months\":12}")).andExpect(status().isOk());
     }
 
     @Test

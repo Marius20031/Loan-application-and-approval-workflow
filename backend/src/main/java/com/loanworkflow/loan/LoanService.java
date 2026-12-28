@@ -2,6 +2,11 @@ package com.loanworkflow.loan;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import com.loanworkflow.approval.ApprovalException;
@@ -32,6 +37,9 @@ public class LoanService {
     private String rejectedBy;
     private ScoreResult scoreResult;
     private java.time.Instant createdAt;
+    private LoanTerms terms;
+    // When each payment was made. Payments are made in order, so the list is payment 1, 2, 3...
+    private final List<Instant> paidAt = new ArrayList<>();
 
     public LoanService(
             LoanApplication loan,
@@ -172,6 +180,93 @@ public class LoanService {
     public void disburse() {
         loan.moveTo(LoanStatus.DISBURSED);
         loan.moveTo(LoanStatus.REPAYING);
+    }
+
+    // Step 4 with the terms of the repayment, which are saved with the loan
+    public void disburse(LoanTerms terms) {
+        disburse();
+        this.terms = terms;
+    }
+
+    /** How the loan is paid back, or null before the payout. */
+    public LoanTerms terms() {
+        return terms;
+    }
+
+    /** Puts back terms and payments that were saved earlier, for example after a restart. */
+    public void restoreTerms(LoanTerms saved) {
+        this.terms = saved;
+    }
+
+    public void restorePayments(List<Instant> saved) {
+        paidAt.clear();
+        paidAt.addAll(saved);
+    }
+
+    /** When each payment was made, in order. */
+    public List<Instant> paidAt() {
+        return Collections.unmodifiableList(paidAt);
+    }
+
+    /** One entry for each month, in order. Empty when the loan has no terms. */
+    public List<Payment> payments() {
+        if (terms == null) {
+            return List.of();
+        }
+        LocalDate payout = payoutDate();
+        if (payout == null) {
+            return List.of();
+        }
+        LocalDate today = LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC);
+        List<Payment> result = new ArrayList<>();
+        for (Installment row : terms.strategy().schedule(amount, terms.rate(), terms.months())) {
+            // Always counted from the payout date: 31 January gives 28 February and then 31 March
+            LocalDate due = payout.plusMonths(row.number());
+            boolean paid = row.number() <= paidAt.size();
+            Payment.Status status = paid ? Payment.Status.PAID
+                    : today.isAfter(due) ? Payment.Status.OVERDUE : Payment.Status.OPEN;
+            result.add(new Payment(row.number(), due, row.payment(), row.principal(), row.interest(),
+                    row.remainingBalance(), status, paid ? paidAt.get(row.number() - 1) : null));
+        }
+        return result;
+    }
+
+    /** How many payments are late. */
+    public int overduePayments() {
+        return (int) payments().stream().filter(p -> p.status() == Payment.Status.OVERDUE).count();
+    }
+
+    // The customer pays one month in full. Synchronized so that a double click cannot pay two months.
+    public synchronized void pay(int number) {
+        if (loan.status() != LoanStatus.REPAYING) {
+            throw new IllegalStateException("The loan is not being repaid.");
+        }
+        if (terms == null) {
+            throw new IllegalStateException("This loan has no repayment terms.");
+        }
+        if (number < 1 || number > terms.months()) {
+            throw new IllegalArgumentException("number must be from 1 to " + terms.months());
+        }
+        int next = paidAt.size() + 1;
+        if (number < next) {
+            throw new IllegalStateException("Payment " + number + " is already paid.");
+        }
+        if (number > next) {
+            throw new IllegalStateException("Pay payment " + next + " first.");
+        }
+        paidAt.add(clock.instant());
+        if (paidAt.size() == terms.months()) {
+            loan.moveTo(LoanStatus.CLOSED);
+        }
+    }
+
+    // The payout date is the time of the step to DISBURSED, so it does not have to be saved again
+    private LocalDate payoutDate() {
+        return loan.history().stream()
+                .filter(change -> change.to() == LoanStatus.DISBURSED)
+                .findFirst()
+                .map(change -> LocalDate.ofInstant(change.at(), ZoneOffset.UTC))
+                .orElse(null);
     }
 
     // Repayment plan, only available once the loan is approved

@@ -37,12 +37,12 @@ class DatabaseSeederTest {
         assertTrue(userRepository.existsByUsername("andrei"));
         assertTrue(userRepository.existsByUsername("func"));
 
-        assertEquals(6, loanApplicationRepository.count());
+        assertEquals(7, loanApplicationRepository.count());
         assertEquals(1, loanApplicationRepository.findByStatus(LoanStatus.SUBMITTED).size());
         assertEquals(1, loanApplicationRepository.findByStatus(LoanStatus.DOCUMENTS_CHECKED).size());
         assertEquals(1, loanApplicationRepository.findByStatus(LoanStatus.SCORED).size());
         assertEquals(1, loanApplicationRepository.findByStatus(LoanStatus.APPROVED).size());
-        assertEquals(1, loanApplicationRepository.findByStatus(LoanStatus.REPAYING).size());
+        assertEquals(2, loanApplicationRepository.findByStatus(LoanStatus.REPAYING).size());
         assertEquals(1, loanApplicationRepository.findByStatus(LoanStatus.REJECTED).size());
     }
 

@@ -13,6 +13,7 @@ import com.loanworkflow.loan.LoanType;
 import com.loanworkflow.persistence.entity.ApprovalRecordEntity;
 import com.loanworkflow.persistence.entity.DocumentEntity;
 import com.loanworkflow.persistence.entity.LoanApplicationEntity;
+import com.loanworkflow.persistence.entity.LoanPaymentEntity;
 import com.loanworkflow.persistence.entity.StatusChangeEntity;
 import com.loanworkflow.persistence.entity.UserEntity;
 import com.loanworkflow.persistence.repository.LoanApplicationRepository;
@@ -339,6 +340,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                 now.minus(3, ChronoUnit.DAYS),
                 "Repayment schedule active"
         ));
+        loan5.setTerms("annuity", new BigDecimal("8"), 24);
         loanApplicationRepository.save(loan5);
 
         // 6. REJECTED: Personal loan (EUR 50,000)
@@ -385,5 +387,26 @@ public class DatabaseSeeder implements CommandLineRunner {
                 "High credit risk detected"
         ));
         loanApplicationRepository.save(loan6);
+
+        seedOverdueLoan(now);
+    }
+
+    // 7. REPAYING and late: paid out three and a half months ago, payments 1 and 2 paid, payment 3 late
+    private void seedOverdueLoan(Instant now) {
+        Instant payout = now.minus(105, ChronoUnit.DAYS);
+        LoanApplicationEntity loan = new LoanApplicationEntity("alice", new BigDecimal("12000.00"), LoanType.PERSONAL);
+        loan.setStatus(LoanStatus.REPAYING);
+        loan.setTerms("annuity", new BigDecimal("10"), 12);
+        loan.addApproval(new ApprovalRecordEntity("carol", 1, payout.minus(3, ChronoUnit.DAYS)));
+        loan.addApproval(new ApprovalRecordEntity("dan", 2, payout.minus(2, ChronoUnit.DAYS)));
+        loan.addStatusChange(new StatusChangeEntity(null, LoanStatus.SUBMITTED, payout.minus(9, ChronoUnit.DAYS), "Submitted"));
+        loan.addStatusChange(new StatusChangeEntity(LoanStatus.SUBMITTED, LoanStatus.DOCUMENTS_CHECKED, payout.minus(7, ChronoUnit.DAYS), "Docs verified"));
+        loan.addStatusChange(new StatusChangeEntity(LoanStatus.DOCUMENTS_CHECKED, LoanStatus.SCORED, payout.minus(5, ChronoUnit.DAYS), "Scored"));
+        loan.addStatusChange(new StatusChangeEntity(LoanStatus.SCORED, LoanStatus.APPROVED, payout.minus(2, ChronoUnit.DAYS), "Approved"));
+        loan.addStatusChange(new StatusChangeEntity(LoanStatus.APPROVED, LoanStatus.DISBURSED, payout, "Disbursed"));
+        loan.addStatusChange(new StatusChangeEntity(LoanStatus.DISBURSED, LoanStatus.REPAYING, payout, "Repayment schedule active"));
+        loan.addPayment(new LoanPaymentEntity(1, payout.plus(25, ChronoUnit.DAYS)));
+        loan.addPayment(new LoanPaymentEntity(2, payout.plus(55, ChronoUnit.DAYS)));
+        loanApplicationRepository.save(loan);
     }
 }
