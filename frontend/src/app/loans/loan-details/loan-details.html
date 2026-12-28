@@ -13,7 +13,9 @@
 } @else if (loan.value(); as current) {
   <header class="head">
     <div>
-      <span class="label">Loan amount</span>
+      <span class="label">{{
+        current.loanType ? typeLabels[current.loanType] : 'Loan amount'
+      }}</span>
       <h1>{{ current.amount | number: '1.0-2' }}</h1>
       <p class="reference">Reference {{ current.id }}</p>
     </div>
@@ -57,7 +59,13 @@
     <app-loan-actions [loan]="current" (changed)="loan.set($event)" />
   } @else {
     <div class="next-up">
-      <p>{{ whatNext[current.status] }}</p>
+      <p>
+        @if (current.status === 'SUBMITTED' && current.loanType) {
+          We received your application. An officer checks it once all your documents are here.
+        } @else {
+          {{ whatNext[current.status] }}
+        }
+      </p>
       <div class="buttons">
         <button
           mat-stroked-button
@@ -80,6 +88,20 @@
 
   @if (current.terms) {
     <app-loan-payments [loan]="current" [canPay]="!admin()" (changed)="loan.set($event)" />
+  }
+
+  <!-- While staff check the documents, they are part of the action above -->
+  @if (current.loanType && !(admin() && current.status === 'SUBMITTED')) {
+    <section class="documents" aria-labelledby="documents-title">
+      <h2 id="documents-title">Documents</h2>
+      @if (!admin() && current.status === 'SUBMITTED') {
+        <p class="muted">Add each one as a PDF, PNG or JPG file of up to 5 MB.</p>
+      }
+      <app-loan-documents
+        [loan]="current"
+        [canUpload]="!admin() && current.status === 'SUBMITTED'"
+      />
+    </section>
   }
 
   <app-loan-history [loan]="current" />

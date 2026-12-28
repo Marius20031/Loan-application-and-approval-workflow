@@ -3,12 +3,26 @@
     @switch (loan().status) {
       @case ('SUBMITTED') {
         <h2>Document check</h2>
-        <p class="muted">An officer confirms that the applicant's documents are complete.</p>
+        @if (loan().loanType) {
+          <p class="muted">An officer opens each file and accepts or rejects it.</p>
+          <app-loan-documents class="documents" [loan]="loan()" [canReview]="!waitingFor()" />
+        } @else {
+          <p class="muted">An officer confirms that the applicant's documents are complete.</p>
+        }
         @if (!waitingFor()) {
-          <button mat-flat-button type="button" [disabled]="busy()" (click)="checkDocuments()">
+          <button
+            mat-flat-button
+            class="complete"
+            type="button"
+            [disabled]="busy() || !documentsReady()"
+            (click)="checkDocuments()"
+          >
             <mat-icon>fact_check</mat-icon>
             Mark documents as complete
           </button>
+          @if (!documentsReady()) {
+            <p class="hint">Every document has to be accepted first.</p>
+          }
         }
       }
       @case ('DOCUMENTS_CHECKED') {

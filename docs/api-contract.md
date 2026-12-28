@@ -10,7 +10,7 @@ What the backend and the frontend agreed to send each other. The frontend builds
 | 2 | [List of loans](#2-list-of-loans) | Done | Done | item 1 |
 | 3 | [Status history](#3-status-history) | Done | Done | |
 | 4 | [Sessions and roles](#4-sessions-and-roles) | Done, except the `Secure` cookie in `prod` | Done | items 1 and 2 |
-| 5 | [Loan types and document upload](#5-loan-types-and-document-upload-draft) | Draft, do not build yet | Draft | the team agrees on it |
+| 5 | [Loan types and document upload](#5-loan-types-and-document-upload) | To do | Done | item 6, both change the same files |
 | 6 | [Repayments](#6-repayments) | To do | Done | |
 
 ## How to work with this file
@@ -149,21 +149,94 @@ Every endpoint that returns the loan returns this:
 
 **Done when** tests cover 401 without a session, 403 for each "no" in the table, 404 for another person's loan, and an `approver` in the body that is ignored.
 
-## 5. Loan types and document upload (draft)
+## 5. Loan types and document upload
 
-Not agreed yet. This is a starting point for the discussion.
+**Why:** an officer confirms that the documents are complete, but there are no documents to look at. The backend already knows which ones each loan type needs (`DocumentRequirementRegistry`), and nothing uses it.
 
-- `POST /loans` also takes `loanType`: `PERSONAL`, `AUTO`, `MORTGAGE` or `BUSINESS`.
-- `GET /loans/{id}/files` returns the required document types and the uploaded files with their status.
-- `POST /loans/{id}/files` uploads one file with its document type. PDF, PNG or JPG, up to 5 MB.
-- `GET /loans/{id}/files/{fileId}` downloads it.
-- `POST /loans/{id}/files/{fileId}/accept` and `/reject` (with a `reason`) are for staff.
-- `POST /loans/{id}/documents` returns 409 and names what is missing until every required document is accepted.
+**The loan type**
 
-To decide:
+- `POST /loans` also takes `loanType`: `PERSONAL`, `AUTO`, `MORTGAGE` or `BUSINESS`. Without it the loan is `PERSONAL`. An unknown value returns 400.
+- Every endpoint that returns the loan also returns `loanType`. Loans that exist already are `PERSONAL` in the database, unless they are sample loans.
 
-- Where are the files stored? `DocumentEntity` only has the file name and hash.
-- Who sets the expiry date of a document?
+**The documents of a loan**
+
+`GET /loans/{id}/files` returns one entry for each document the loan needs, with the file the customer added or `null`:
+
+```json
+[
+  { "type": "IDENTITY_CARD", "file": { "id": "0b6e...", "name": "id-card.pdf", "status": "VERIFIED", "uploadedAt": "2026-12-28T10:15:00Z", "expiryDate": "2031-05-01", "rejectionReason": null } },
+  { "type": "PROOF_OF_INCOME", "file": { "id": "77c1...", "name": "payslip.pdf", "status": "REJECTED", "uploadedAt": "2026-12-28T10:16:00Z", "expiryDate": null, "rejectionReason": "This is from last year." } },
+  { "type": "PROPERTY_DEED", "file": null }
+]
+```
+
+- `type` is a `DocumentType` and `status` a `DocumentStatus`. The order is always the same.
+- `expiryDate` is a date without a time. The document is valid through that day, in UTC.
+- While the loan is `SUBMITTED`, an accepted document whose date has passed is `EXPIRED`. After that step the status no longer changes.
+
+**Adding a file**
+
+`POST /loans/{id}/files?type=IDENTITY_CARD` is a multipart request with one part, `file`. It returns the list above.
+
+- PDF, PNG or JPG, up to 5 MB. Look at the first bytes of the file to find out what it is. The name and the content type come from the browser and can be wrong. Anything else, an empty file, or a document this loan does not need returns 400.
+- There is one file for each document. A new one replaces the old one, gets a new `id`, and starts as `PENDING`.
+- 409 when the document is already accepted, or when the loan is not `SUBMITTED`.
+
+**Opening a file**
+
+`GET /loans/{id}/files/{fileId}` returns the file itself. The page links to it and it opens in a new tab.
+
+- `Content-Type` is what the first bytes said: `application/pdf`, `image/png` or `image/jpeg`. Never send back the type the browser gave. This way an HTML page with the name `id.pdf` cannot run in our site.
+- `Content-Disposition` is `inline` with the file name. Build it with Spring's `ContentDisposition`, because the name comes from the user.
+
+**Checking a file**
+
+- `POST /loans/{id}/files/{fileId}/accept` with `{ "expiryDate": "2031-05-01" }`. The date is required for an identity card and cannot be in the past, otherwise 400. For the other documents it is `null`.
+- `POST /loans/{id}/files/{fileId}/reject` with `{ "reason": "..." }`. 400 without a reason, up to 500 characters. The customer reads it.
+- Both return the list. Both return 409 when the file is not `PENDING` or the loan is not `SUBMITTED`.
+- 404 with "This file was replaced or does not exist." when the id is not there anymore. This is why every upload gets a new id: an officer cannot accept a file they did not see.
+
+`POST /loans/{id}/documents` stays the step to `DOCUMENTS_CHECKED`. It returns 409 until every document is accepted, and the text names the ones that are missing.
+
+**Who can do what**
+
+| Endpoint | APPLICANT | OFFICER | APPROVER |
+|----------|-----------|---------|----------|
+| `GET /loans/{id}/files` and `/files/{fileId}` | own loans only | yes | yes |
+| `POST /loans/{id}/files` | own loans only | no | no |
+| `POST /loans/{id}/files/{fileId}/accept` and `/reject` | no | yes | no |
+
+**Where the files are stored**
+
+In Azure Blob Storage. The database only has the row in `loan_documents`. Nobody needs an Azure account for development: Azurite is the same storage on your own computer.
+
+- Add Azurite to `docker-compose.yml`, with a volume so the files survive a restart. Image `mcr.microsoft.com/azure-storage/azurite`, port 10000, command `azurite-blob --blobHost 0.0.0.0 --location /data --skipApiVersionCheck`. Without the last option Azurite can refuse a newer version of the Java library.
+- The library is `com.azure:azure-storage-blob`. The connection string is a setting with an environment variable, and its default is `UseDevelopmentStorage=true`, which means Azurite. A real connection string is a secret and never goes into the repository.
+- Put it behind a small interface, for example `FileStorage` with `save`, `read` and `delete`. Tests use one that keeps the files in memory, so GitHub does not need Azurite.
+- The container is private. Files are only reachable through the backend, which checks who is asking.
+- Name a file in the storage after its `id`, never after the name the user gave it.
+- The application also starts without Azurite. Create the container at the first upload. When the storage does not answer, return 503 with a text the user can read.
+
+**The frontend is ready.** It shows the documents as soon as a loan has a `loanType`. Until then it works as before, with one difference: the customer can already choose a loan type, and today's backend ignores it.
+
+**Where it goes in the backend**
+
+- `SecurityConfig`: a rule for each new endpoint, see the table above. Everything it does not know is refused.
+- `LoanController`: use `findFor`, so another person's loan is a 404. Also check that the file belongs to the loan in the address.
+- `LoanService` and `JpaLoanRepositoryAdapter`: the loan type has to be saved with a new loan and read back. The column `loan_type` exists, but `save` always writes `PERSONAL` today.
+- `LoanService.checkDocuments(checkService, loanType, documents)` exists already and does the check for the last step. Its `IncompleteDocumentsException` is not in `ApiExceptionHandler`, so it would be a 500 now. The list of what is missing is in `getMissingOrInvalidDocuments()`, with enum names. Write it for a person.
+- `DocumentEntity` has most of the fields. It needs a new column for the content type, which allows `null` because there are rows already. `expiryDate` is an `Instant` there: save the last second of that day in UTC.
+- One row for each loan and document type, with a unique constraint. When a file is replaced, delete the old row and flush before the new one is saved, or Hibernate inserts first and the constraint fails.
+- Save the new file in the storage first, then the row, and delete the old file last. If saving the row fails, delete the new file.
+- An officer who accepts a file while the customer replaces it gets the 404 above, not a 500.
+- `spring.servlet.multipart.max-file-size=5MB` and `max-request-size=6MB`. A file that is too large returns 400 with a text.
+- `DatabaseSeeder`: the sample documents have no file behind them. Save a small sample PDF for each one, and only log a warning when the storage does not run.
+- Existing tests that call `/documents` need accepted documents first.
+- Set item 5 to "Done", add the endpoints to "What exists today", and describe Azurite in the README.
+
+**Not in this version:** a virus scan, more than one file for a document, and a message to the customer when a document is rejected.
+
+**Done when** tests cover each loan type and its documents, an unknown type (400), a file that is not what its name says (400), an empty and a too large file (400), replacing a file and then accepting the old id (404), replacing an accepted file (409), accepting an identity card without a date and with one in the past (400), a date that passes before the last step, rejecting without a reason (400), the last step with a missing document (409) and with all of them, 403 for each role that may not do something, 404 for another person's loan and file, and the loan type and documents after a restart (`clearCache`).
 
 ## 6. Repayments
 

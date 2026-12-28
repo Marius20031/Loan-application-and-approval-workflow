@@ -7,10 +7,11 @@ import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { catchError, of, throwError } from 'rxjs';
 import { LoanActions } from '../loan-actions/loan-actions';
+import { LoanDocuments } from '../loan-documents/loan-documents';
 import { LoanHistory } from '../loan-history/loan-history';
 import { LoanPayments } from '../loan-payments/loan-payments';
 import { LoanReview } from '../loan-review/loan-review';
-import { LoanService, LoanStatus } from '../loan-service';
+import { LOAN_TYPE_LABELS, LoanService, LoanStatus } from '../loan-service';
 import { StatusChip } from '../status-chip/status-chip';
 
 const STEPS = ['Submitted', 'Documents checked', 'Scored', 'Approved', 'Disbursed'];
@@ -54,6 +55,7 @@ const HAS_SCHEDULE: LoanStatus[] = ['APPROVED', 'DISBURSED', 'REPAYING'];
     MatButtonModule,
     MatIconModule,
     LoanActions,
+    LoanDocuments,
     LoanHistory,
     LoanPayments,
     LoanReview,
@@ -82,6 +84,7 @@ export class LoanDetails {
         ),
   });
   protected readonly steps = STEPS;
+  protected readonly typeLabels = LOAN_TYPE_LABELS;
   protected readonly whatNext = WHAT_NEXT;
   protected readonly hasSchedule = HAS_SCHEDULE;
 

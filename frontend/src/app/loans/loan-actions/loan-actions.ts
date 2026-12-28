@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import {
   NonNullableFormBuilder,
   ReactiveFormsModule,
@@ -13,6 +13,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { Observable, finalize } from 'rxjs';
 import { AuthService } from '../../auth/auth-service';
+import { LoanDocuments } from '../loan-documents/loan-documents';
 import { CreditProfile, Loan, LoanService, LoanTerms, errorMessage } from '../loan-service';
 import { PayoutForm } from '../payout-form/payout-form';
 
@@ -25,6 +26,7 @@ import { PayoutForm } from '../payout-form/payout-form';
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    LoanDocuments,
     PayoutForm,
   ],
   selector: 'app-loan-actions',
@@ -66,6 +68,12 @@ export class LoanActions {
         return null;
     }
   });
+
+  private readonly documents = viewChild(LoanDocuments);
+  /** Loans without a type come from a backend that does not keep documents yet. */
+  protected readonly documentsReady = computed(
+    () => !this.loan().loanType || !!this.documents()?.complete(),
+  );
 
   protected readonly scoreForm = this.fb.group({
     monthlyIncome: this.amount([Validators.required, Validators.min(1)]),

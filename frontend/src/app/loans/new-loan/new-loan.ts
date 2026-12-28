@@ -7,10 +7,18 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../auth/auth-service';
-import { Loan, LoanService, STATUS_LABELS, errorMessage } from '../loan-service';
+import {
+  LOAN_TYPE_LABELS,
+  Loan,
+  LoanService,
+  LoanType,
+  STATUS_LABELS,
+  errorMessage,
+} from '../loan-service';
 
 @Component({
   imports: [
@@ -22,6 +30,7 @@ import { Loan, LoanService, STATUS_LABELS, errorMessage } from '../loan-service'
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatSelectModule,
   ],
   selector: 'app-new-loan',
   styleUrl: './new-loan.css',
@@ -33,23 +42,26 @@ export class NewLoan {
 
   protected readonly form = this.fb.group({
     applicant: [inject(AuthService).currentUser() ?? '', Validators.required],
+    loanType: this.fb.control<LoanType>('PERSONAL'),
     amount: this.fb.control<number | null>(null, [Validators.required, Validators.min(1)]),
   });
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly created = signal<Loan | null>(null);
   protected readonly statusLabels = STATUS_LABELS;
+  protected readonly typeLabels = LOAN_TYPE_LABELS;
+  protected readonly types = Object.keys(LOAN_TYPE_LABELS) as LoanType[];
 
   protected submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
-    const { amount } = this.form.getRawValue();
+    const { amount, loanType } = this.form.getRawValue();
     this.saving.set(true);
     this.error.set(null);
     this.loans
-      .create(amount!)
+      .create(amount!, loanType)
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: (loan) => this.created.set(loan),

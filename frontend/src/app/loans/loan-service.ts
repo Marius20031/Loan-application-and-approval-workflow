@@ -12,6 +12,7 @@ export type LoanStatus =
   | 'CLOSED'
   | 'REJECTED';
 
+export type LoanType = 'PERSONAL' | 'AUTO' | 'MORTGAGE' | 'BUSINESS';
 export type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH';
 export type RepaymentMethod = 'annuity' | 'fixed-principal';
 
@@ -31,6 +32,8 @@ export interface Loan {
   rejectedBy?: string | null;
   /** Set at the payout. Loans that were paid out before the terms were saved have none. */
   terms?: LoanTerms | null;
+  /** Comes with every loan once the backend keeps documents. It decides which ones are needed. */
+  loanType?: LoanType;
   /** How many payments are late. */
   overduePayments?: number;
 }
@@ -81,6 +84,13 @@ export interface Payment extends Installment {
   paidAt: string | null;
 }
 
+export const LOAN_TYPE_LABELS: Record<LoanType, string> = {
+  PERSONAL: 'Personal loan',
+  AUTO: 'Car loan',
+  MORTGAGE: 'Mortgage',
+  BUSINESS: 'Business loan',
+};
+
 export const METHOD_LABELS: Record<RepaymentMethod, string> = {
   annuity: 'Equal payments',
   'fixed-principal': 'Decreasing payments',
@@ -111,8 +121,8 @@ export class LoanService {
   private readonly http = inject(HttpClient);
 
   /** The applicant is the signed-in user; the backend takes it from the session. */
-  create(amount: number): Observable<Loan> {
-    return this.http.post<Loan>('/api/loans', { amount });
+  create(amount: number, loanType: LoanType): Observable<Loan> {
+    return this.http.post<Loan>('/api/loans', { amount, loanType });
   }
 
   /** The loans, newest first. Both filters are optional. */

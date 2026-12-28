@@ -53,10 +53,21 @@ describe('NewLoan', () => {
 
     await submit('25000');
 
-    expect(create).toHaveBeenCalledWith(25000);
+    expect(create).toHaveBeenCalledWith(25000, 'PERSONAL');
     expect(page().querySelector('.reference')?.textContent).toContain('abc-123');
     expect(page().querySelector('.status')?.textContent).toContain('Submitted');
     expect(page().querySelector<HTMLAnchorElement>('a.view')?.getAttribute('href')).toBe('/loans/abc-123');
+  });
+
+  it('sends the customer on to the documents when the backend keeps them', async () => {
+    create.mockReturnValue(
+      of({ id: 'abc-123', status: 'SUBMITTED', amount: 25000, loanType: 'MORTGAGE' }),
+    );
+
+    await submit('25000');
+
+    expect(page().querySelector('.type')?.textContent).toBe('Mortgage');
+    expect(page().querySelector('a.view')?.textContent).toContain('Add documents');
   });
 
   it('shows the error sent by the backend', async () => {

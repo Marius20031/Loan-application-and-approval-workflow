@@ -82,6 +82,10 @@ form {
   font-weight: 500;
 }
 
+.next {
+  margin: 0 0 1.5rem;
+}
+
 .done-actions {
   display: flex;
   gap: 0.75rem;
