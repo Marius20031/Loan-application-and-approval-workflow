@@ -12,7 +12,7 @@ What the backend and the frontend agreed to send each other. The frontend builds
 | 4 | [Sessions and roles](#4-sessions-and-roles) | Done, except the `Secure` cookie in `prod` | Done | items 1 and 2 |
 | 5 | [Loan types and document upload](#5-loan-types-and-document-upload) | To do | Done | item 6, both change the same files |
 | 6 | [Repayments](#6-repayments) | To do | Done | |
-| 7 | [Register](#7-register) | To do | Done | |
+| 7 | [Register](#7-register) | Done | Done | |
 
 ## How to work with this file
 
@@ -44,6 +44,7 @@ What the backend and the frontend agreed to send each other. The frontend builds
 | `POST /login` | `username`, `password` | `message`, `username`, `role`, and the session cookie |
 | `GET /me` | | `username`, `role` |
 | `POST /logout` | | 204 |
+| `POST /register` | `username`, `password` | 201, the same body as `POST /login`, and the session cookie |
 | `POST /loans` | `amount` | 201 and the loan |
 | `GET /loans` | `status`, `applicant`, both optional | list of loans |
 | `GET /loans/{id}` | | the loan |
