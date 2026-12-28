@@ -11,6 +11,7 @@ What the backend and the frontend agreed to send each other. The frontend builds
 | 3 | [Status history](#3-status-history) | Done | Done | |
 | 4 | [Sessions and roles](#4-sessions-and-roles) | Done, except the `Secure` cookie in `prod` | Done | items 1 and 2 |
 | 5 | [Loan types and document upload](#5-loan-types-and-document-upload-draft) | Draft, do not build yet | Draft | the team agrees on it |
+| 6 | [Repayments](#6-repayments) | To do | Done | |
 
 ## How to work with this file
 
@@ -163,3 +164,76 @@ To decide:
 
 - Where are the files stored? `DocumentEntity` only has the file name and hash.
 - Who sets the expiry date of a document?
+
+## 6. Repayments
+
+**Why:** a loan that is paid out stays `REPAYING` forever. Nobody can record a payment, and no loan can reach `CLOSED`. The rate and the number of months are only typed into the schedule page and never saved.
+
+**Paying out sets the terms**
+
+`POST /loans/{id}/disburse` takes the terms and saves them with the loan:
+
+```json
+{ "method": "annuity", "rate": 10, "months": 12 }
+```
+
+- `method` is `annuity` or `fixed-principal`. `rate` is the yearly interest in percent, from 0 to 100. `months` is a whole number from 1 to 360. A missing or wrong value returns 400, and the loan is not paid out.
+- The terms never change after the payout.
+- Every endpoint that returns the loan gets two more fields: `terms`, in the format above, and `overduePayments`, the number of payments that are late. `GET /loans` needs both too: the "Overdue" list for staff asks for `status=REPAYING` and shows the loans where `overduePayments` is above 0.
+- `terms` is `null` and `overduePayments` is 0 before the payout, and for loans that were paid out before this item.
+
+**The payments of a loan**
+
+`GET /loans/{id}/payments` returns one entry for each month, in order:
+
+```json
+[
+  { "number": 1, "dueDate": "2027-01-28", "payment": 1054.99, "principal": 954.99, "interest": 100.00, "remainingBalance": 11045.01, "status": "PAID", "paidAt": "2027-01-27T10:15:00Z" },
+  { "number": 2, "dueDate": "2027-02-28", "payment": 1054.99, "principal": 962.95, "interest": 92.04, "remainingBalance": 10082.06, "status": "OVERDUE", "paidAt": null },
+  { "number": 3, "dueDate": "2027-03-28", "payment": 1054.99, "principal": 970.97, "interest": 84.02, "remainingBalance": 9111.09, "status": "OPEN", "paidAt": null }
+]
+```
+
+- The amounts are the same as in `/schedule` for these terms.
+- `dueDate` is a date without a time. Payment 1 is due one month after the payout date, payment 2 two months after it, and so on. Always count from the payout date: a loan paid out on 31 January has payments due on 28 February and 31 March.
+- A payment that is not paid is `OVERDUE` from the day after its due date, and `OPEN` until then. Days are counted in UTC. Compare with the `Clock` when somebody asks, so no job has to run and tests can choose the date.
+- The list is `[]` when `terms` is `null`.
+
+**Paying**
+
+`POST /loans/{id}/payments` with `{ "number": 2 }` pays that month in full and returns the loan. No real money moves.
+
+- Payments are made in order. When `number` is not the first unpaid payment, the answer is 409. This way a double click cannot pay two months. The database also allows each payment number only once for a loan.
+- A customer can pay before the due date.
+- After the last payment the loan becomes `CLOSED`, which also adds an entry to its history.
+- 400 without a `number`, 409 when the loan is not `REPAYING`.
+
+**Who can do what**
+
+| Endpoint | APPLICANT | OFFICER | APPROVER |
+|----------|-----------|---------|----------|
+| `GET /loans/{id}/payments` | own loans only | yes | yes |
+| `POST /loans/{id}/payments` | own loans only | no | no |
+
+`SecurityConfig` refuses every endpoint it does not know, so it needs a rule for both.
+
+**Not in this version:** late fees, partial payments, paying everything back early, and reminders.
+
+**For the demo:** `DatabaseSeeder` adds a loan that was paid out three and a half months ago, with payments 1 and 2 paid and payment 3 late. It also gives terms to the sample loan that is already `REPAYING`. Sample loans are only added to an empty database.
+
+**The frontend is ready.** It shows the payments as soon as a loan has `terms`. Until then it works as before: today's backend ignores the body of `/disburse`, so the terms are lost and the schedule page stays a calculator. Loans paid out in that time have no terms.
+
+**Where it goes in the backend**
+
+- `SecurityConfig`: a rule for each new endpoint, see the table above.
+- `LoanController`: use `findFor` for both, so another person's loan is a 404. `months` and `number` have to be refused when they are missing or not whole numbers. Jackson turns 1.5 into 1 unless it is told not to.
+- `LoanService`: the terms and the paid payments, with `restore...` methods like the one for `rejectedBy`. Take the amounts from the existing `RepaymentStrategy` classes. The payout date is the time of the history entry with `to` = `DISBURSED`, so it does not have to be saved again.
+- `LoanResponse`: `terms` and `overduePayments`.
+- `LoanApplicationEntity`: columns for the method, the rate and the months. They have to allow `null`, because there are loans in the database already.
+- A new table for the paid payments: loan, number, time, and a unique constraint on loan and number, like `ApprovalRecordEntity`. Only save what was paid, and calculate the rest.
+- `JpaLoanRepositoryAdapter`: save both and read them back. It also keeps loans in memory (`activeLoans`). When saving a payment fails, remove the loan from there, or the app shows a payment that is not in the database.
+- Use the `Clock` that is injected, not `Clock.systemUTC()`, so tests can move the date.
+- Tests that pay out a loan need the terms in the body now.
+- Set item 6 to "Done", add both endpoints to "What exists today", and describe repayments in the README.
+
+**Done when** tests cover each wrong term (400), a due date at the end of a month, a payment on its due date and one day later, paying in order, paying the same number twice (409), the last payment closing the loan, `overduePayments` in the list, the terms and payments after a restart (`clearCache`), 403 for staff who try to pay, 404 for another person's loan, and a loan paid out without terms.

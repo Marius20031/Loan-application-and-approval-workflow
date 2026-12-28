@@ -8,6 +8,7 @@ import { RouterLink } from '@angular/router';
 import { catchError, of, throwError } from 'rxjs';
 import { LoanActions } from '../loan-actions/loan-actions';
 import { LoanHistory } from '../loan-history/loan-history';
+import { LoanPayments } from '../loan-payments/loan-payments';
 import { LoanReview } from '../loan-review/loan-review';
 import { LoanService, LoanStatus } from '../loan-service';
 import { StatusChip } from '../status-chip/status-chip';
@@ -34,11 +35,11 @@ const WHAT_NEXT: Record<LoanStatus, string> = {
   APPROVED: 'Your loan is approved. The money will be paid out next.',
   DISBURSED: 'The money was paid out.',
   REPAYING: 'The money was paid out and the repayment period has started.',
-  CLOSED: 'This loan is closed.',
+  CLOSED: 'You paid back the whole loan. It is closed.',
   REJECTED: 'You can submit a new application at any time.',
 };
 
-// The backend only calculates a schedule for these
+// The backend only calculates a schedule for these. After the payout the real payments replace it.
 const HAS_SCHEDULE: LoanStatus[] = ['APPROVED', 'DISBURSED', 'REPAYING'];
 
 /**
@@ -54,6 +55,7 @@ const HAS_SCHEDULE: LoanStatus[] = ['APPROVED', 'DISBURSED', 'REPAYING'];
     MatIconModule,
     LoanActions,
     LoanHistory,
+    LoanPayments,
     LoanReview,
     StatusChip,
   ],

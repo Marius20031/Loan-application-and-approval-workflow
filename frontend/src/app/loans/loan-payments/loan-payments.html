@@ -1,0 +1,78 @@
+<h2 id="payments-title">Payments</h2>
+
+@if (loan().terms; as terms) {
+  <p class="muted">
+    {{ labels[terms.method] }} at {{ terms.rate }}% a year. {{ paid() }} of {{ terms.months }} paid.
+  </p>
+}
+
+@if (payments.error()) {
+  <p class="error" role="alert">
+    Could not load the payments.
+    <button mat-button type="button" (click)="payments.reload()">Try again</button>
+  </p>
+} @else if (list().length) {
+  @if (next(); as payment) {
+    <div class="next" [class.late]="payment.status === 'OVERDUE'">
+      <div>
+        <span>
+          {{ payment.status === 'OVERDUE' ? 'Overdue, was due' : 'Next payment, due' }}
+          {{ payment.dueDate | date: 'd MMM y' }}
+        </span>
+        <strong>{{ payment.payment | number: '1.2-2' }}</strong>
+      </div>
+      @if (canPay()) {
+        <button
+          mat-flat-button
+          type="button"
+          [disabled]="paying() || payments.isLoading()"
+          (click)="pay(payment)"
+        >
+          <mat-icon>payments</mat-icon>
+          Pay month {{ payment.number }}
+        </button>
+      }
+    </div>
+  }
+
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+
+  <div class="table" tabindex="0" role="region" aria-labelledby="payments-title">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Month</th>
+          <th scope="col">Due</th>
+          <th scope="col" class="num">Payment</th>
+          <th scope="col" class="num left">Left to pay</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (payment of list(); track payment.number) {
+          <tr [attr.data-status]="payment.status">
+            <td>{{ payment.number }}</td>
+            <td>{{ payment.dueDate | date: 'd MMM y' }}</td>
+            <td class="num">{{ payment.payment | number: '1.2-2' }}</td>
+            <td class="num left">{{ payment.remainingBalance | number: '1.2-2' }}</td>
+            <td class="state">
+              @switch (payment.status) {
+                @case ('PAID') {
+                  Paid {{ payment.paidAt | date: 'd MMM y' }}
+                }
+                @case ('OVERDUE') {
+                  Overdue
+                }
+                @default {
+                  Open
+                }
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

@@ -45,6 +45,7 @@ export class AdminHome {
     { label: 'To score', status: 'DOCUMENTS_CHECKED' },
     { label: 'To approve', status: 'SCORED' },
     { label: 'To pay out', status: 'APPROVED' },
+    { label: 'Overdue', status: 'REPAYING' },
   ];
   protected readonly selected = signal<LoanStatus | undefined>(undefined);
   protected readonly list = signal<Loan[]>([]);
@@ -89,7 +90,8 @@ export class AdminHome {
     this.error.set('');
     this.loans.list({ status }).subscribe({
       next: (loans) => {
-        this.list.set(loans);
+        // Only a loan that is being paid back can be late, and only the late ones need attention
+        this.list.set(status === 'REPAYING' ? loans.filter((l) => l.overduePayments) : loans);
         this.loading.set(false);
       },
       error: (e) => {

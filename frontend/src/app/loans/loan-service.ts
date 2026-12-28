@@ -29,6 +29,17 @@ export interface Loan {
   /** What the approver wrote. A loan rejected by its score has none. */
   rejectionReason?: string | null;
   rejectedBy?: string | null;
+  /** Set at the payout. Loans that were paid out before the terms were saved have none. */
+  terms?: LoanTerms | null;
+  /** How many payments are late. */
+  overduePayments?: number;
+}
+
+/** How a loan is paid back. The rate is in percent per year. */
+export interface LoanTerms {
+  method: RepaymentMethod;
+  rate: number;
+  months: number;
 }
 
 /** One status change of a loan. */
@@ -59,6 +70,21 @@ export interface Installment {
   interest: number;
   remainingBalance: number;
 }
+
+export type PaymentStatus = 'PAID' | 'OVERDUE' | 'OPEN';
+
+/** One month of a loan that was paid out. */
+export interface Payment extends Installment {
+  /** A date without a time, for example 2027-01-28. */
+  dueDate: string;
+  status: PaymentStatus;
+  paidAt: string | null;
+}
+
+export const METHOD_LABELS: Record<RepaymentMethod, string> = {
+  annuity: 'Equal payments',
+  'fixed-principal': 'Decreasing payments',
+};
 
 export const STATUS_LABELS: Record<LoanStatus, string> = {
   SUBMITTED: 'Submitted',
@@ -127,8 +153,19 @@ export class LoanService {
     return this.http.post<Loan>(this.url(id, 'reject'), { reason });
   }
 
-  disburse(id: string): Observable<Loan> {
-    return this.http.post<Loan>(this.url(id, 'disburse'), {});
+  /** Pays out the money and fixes how it is paid back. */
+  disburse(id: string, terms: LoanTerms): Observable<Loan> {
+    return this.http.post<Loan>(this.url(id, 'disburse'), terms);
+  }
+
+  /** Every month of a loan that was paid out, in order. */
+  payments(id: string): Observable<Payment[]> {
+    return this.http.get<Payment[]>(this.url(id, 'payments'));
+  }
+
+  /** Pays one month. The number makes sure that a double click does not pay two. */
+  pay(id: string, number: number): Observable<Loan> {
+    return this.http.post<Loan>(this.url(id, 'payments'), { number });
   }
 
   schedule(id: string, method: RepaymentMethod, rate: number, months: number): Observable<Installment[]> {

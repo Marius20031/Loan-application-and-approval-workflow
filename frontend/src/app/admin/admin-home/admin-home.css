@@ -131,6 +131,12 @@ h2 {
   font-variant-numeric: tabular-nums;
 }
 
+.late {
+  margin-left: 0.5rem;
+  font-weight: 500;
+  color: var(--mat-sys-error);
+}
+
 .risk {
   margin-left: 0.25rem;
   font-size: 0.85rem;

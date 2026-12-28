@@ -53,6 +53,9 @@ li a:focus-visible {
 }
 
 .date {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
   font-size: 0.9rem;
 }
 
@@ -60,6 +63,11 @@ li a:focus-visible {
 .muted,
 mat-icon {
   color: var(--mat-sys-on-surface-variant);
+}
+
+.late {
+  font-weight: 500;
+  color: var(--mat-sys-error);
 }
 
 .empty {

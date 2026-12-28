@@ -48,6 +48,17 @@ describe('MyLoans', () => {
     expect(page.querySelector('.more')).toBeNull();
   });
 
+  it('points out a loan with a late payment', async () => {
+    list.mockReturnValue(
+      of([loan('b', { overduePayments: 1 }), loan('a', { overduePayments: 0 })]),
+    );
+    const { page } = await show();
+
+    const rows = page.querySelectorAll('li a');
+    expect(rows[0].querySelector('.late')?.textContent).toBe('Payment overdue');
+    expect(rows[1].querySelector('.late')).toBeNull();
+  });
+
   it('shows the five newest loans until the customer asks for all', async () => {
     list.mockReturnValue(of(['1', '2', '3', '4', '5', '6', '7'].map((id) => loan(id))));
     const { fixture, page } = await show();

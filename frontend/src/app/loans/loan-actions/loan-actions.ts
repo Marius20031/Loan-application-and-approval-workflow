@@ -13,7 +13,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { Observable, finalize } from 'rxjs';
 import { AuthService } from '../../auth/auth-service';
-import { CreditProfile, Loan, LoanService, errorMessage } from '../loan-service';
+import { CreditProfile, Loan, LoanService, LoanTerms, errorMessage } from '../loan-service';
+import { PayoutForm } from '../payout-form/payout-form';
 
 /** For staff: the action for the loan's current step (documents, scoring, decision, payout). */
 @Component({
@@ -24,6 +25,7 @@ import { CreditProfile, Loan, LoanService, errorMessage } from '../loan-service'
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    PayoutForm,
   ],
   selector: 'app-loan-actions',
   styleUrl: './loan-actions.css',
@@ -105,8 +107,8 @@ export class LoanActions {
     this.run(this.loans.reject(this.loan().id, reason), (loan) => this.changed.emit(loan));
   }
 
-  protected disburse(): void {
-    this.run(this.loans.disburse(this.loan().id), (loan) => this.changed.emit(loan));
+  protected disburse(terms: LoanTerms): void {
+    this.run(this.loans.disburse(this.loan().id, terms), (loan) => this.changed.emit(loan));
   }
 
   private run<T>(request: Observable<T>, done: (value: T) => void): void {
