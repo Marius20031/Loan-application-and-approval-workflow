@@ -116,4 +116,70 @@ class AuthControllerTest {
 
         org.junit.jupiter.api.Assertions.assertNotEquals(before, after.getId());
     }
+
+    private ResultActions register(String json) throws Exception {
+        return mvc.perform(post("/register").contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    @Test
+    void registerCreatesAnApplicantAndSignsIn() throws Exception {
+        org.mockito.Mockito.when(authService.register("ana.pop", "longenough"))
+                .thenReturn(new User("ana.pop", Role.APPLICANT));
+
+        MockHttpSession session = (MockHttpSession) register("{\"username\":\"ana.pop\",\"password\":\"longenough\"}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.message").value("user connected"))
+                .andExpect(jsonPath("$.username").value("ana.pop"))
+                .andExpect(jsonPath("$.role").value("APPLICANT"))
+                .andReturn().getRequest().getSession();
+
+        mvc.perform(get("/me").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("ana.pop"));
+    }
+
+    @Test
+    void aRoleInTheBodyIsIgnored() throws Exception {
+        org.mockito.Mockito.when(authService.register("ana.pop", "longenough"))
+                .thenReturn(new User("ana.pop", Role.APPLICANT));
+
+        register("{\"username\":\"ana.pop\",\"password\":\"longenough\",\"role\":\"APPROVER\"}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.role").value("APPLICANT"));
+    }
+
+    @Test
+    void registerAnswers400ForBadInput() throws Exception {
+        org.mockito.Mockito.when(authService.register("a", "x"))
+                .thenThrow(new IllegalArgumentException("The username is wrong."));
+
+        register("{\"username\":\"a\",\"password\":\"x\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("The username is wrong."));
+    }
+
+    @Test
+    void registerAnswers409ForATakenUsername() throws Exception {
+        org.mockito.Mockito.when(authService.register("alice", "longenough"))
+                .thenThrow(new UsernameTakenException());
+
+        register("{\"username\":\"alice\",\"password\":\"longenough\"}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("This username is already taken."));
+    }
+
+    @Test
+    void registerStartsANewSession() throws Exception {
+        org.mockito.Mockito.when(authService.register("ana.pop", "longenough"))
+                .thenReturn(new User("ana.pop", Role.APPLICANT));
+        MockHttpSession first = new MockHttpSession();
+        String before = first.getId();
+
+        MockHttpSession after = (MockHttpSession) mvc.perform(
+                        post("/register").session(first).contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"username\":\"ana.pop\",\"password\":\"longenough\"}"))
+                .andReturn().getRequest().getSession();
+
+        org.junit.jupiter.api.Assertions.assertNotEquals(before, after.getId());
+    }
 }

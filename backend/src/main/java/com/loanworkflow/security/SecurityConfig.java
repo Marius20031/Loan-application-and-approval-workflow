@@ -34,7 +34,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(a -> a
                         // Spring sends errors (for example "loan not found") to /error; it must stay reachable
                         .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.POST, "/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/login", "/register").permitAll()
                         .requestMatchers(HttpMethod.GET, "/me").authenticated()
                         .requestMatchers(HttpMethod.POST, "/logout").authenticated()
                         .requestMatchers(HttpMethod.POST, "/loans").hasRole("APPLICANT")
