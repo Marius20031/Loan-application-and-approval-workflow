@@ -60,6 +60,16 @@ public class LoanApplicationEntity {
     @Column(name = "risk", length = 10)
     private RiskLevel risk;
 
+    // The terms are set at the payout. They allow null: loans exist that were paid out before
+    @Column(name = "terms_method", length = 20)
+    private String termsMethod;
+
+    @Column(name = "terms_rate", precision = 7, scale = 4)
+    private BigDecimal termsRate;
+
+    @Column(name = "terms_months")
+    private Integer termsMonths;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -72,6 +82,10 @@ public class LoanApplicationEntity {
     @OneToMany(mappedBy = "loanApplication", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sequenceNumber ASC")
     private List<ApprovalRecordEntity> approvals = new ArrayList<>();
+
+    @OneToMany(mappedBy = "loanApplication", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("number ASC")
+    private List<LoanPaymentEntity> payments = new ArrayList<>();
 
     @OneToMany(mappedBy = "loanApplication", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("changedAt ASC")
@@ -129,9 +143,36 @@ public class LoanApplicationEntity {
         approval.setLoanApplication(this);
     }
 
+    public void addPayment(LoanPaymentEntity payment) {
+        payments.add(payment);
+        payment.setLoanApplication(this);
+    }
+
     public void addStatusChange(StatusChangeEntity change) {
         statusHistory.add(change);
         change.setLoanApplication(this);
+    }
+
+    public String getTermsMethod() {
+        return termsMethod;
+    }
+
+    public BigDecimal getTermsRate() {
+        return termsRate;
+    }
+
+    public Integer getTermsMonths() {
+        return termsMonths;
+    }
+
+    public void setTerms(String method, BigDecimal rate, Integer months) {
+        this.termsMethod = method;
+        this.termsRate = rate;
+        this.termsMonths = months;
+    }
+
+    public List<LoanPaymentEntity> getPayments() {
+        return payments;
     }
 
     public String getId() {

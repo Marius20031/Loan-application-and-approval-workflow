@@ -123,4 +123,44 @@ class JpaLoanRepositoryAdapterTest {
         LoanApplicationEntity entity = loanApplicationRepository.findById(id).orElseThrow();
         assertEquals(LoanStatus.DOCUMENTS_CHECKED, entity.getStatus());
     }
+
+    @Test
+    void theTermsAndThePaymentsSurviveARestart() {
+        LoanService loan = TestDataMother.createApprovedPersonalLoanService();
+        loan.disburse(new com.loanworkflow.loan.LoanTerms("fixed-principal", new BigDecimal("6"), 12));
+        loan.pay(1);
+        loan.pay(2);
+        String id = adapter.save(loan);
+
+        adapter.clearCache();
+        LoanService reloaded = adapter.findById(id).orElseThrow();
+
+        assertEquals("fixed-principal", reloaded.terms().method());
+        assertEquals(0, new BigDecimal("6").compareTo(reloaded.terms().rate()));
+        assertEquals(12, reloaded.terms().months());
+        assertEquals(2, reloaded.paidAt().size());
+        assertEquals(loan.paidAt(), reloaded.paidAt());
+        assertEquals(com.loanworkflow.loan.Payment.Status.PAID, reloaded.payments().get(1).status());
+    }
+
+    @Test
+    void aLoanSavedBeforeTermsExistedHasNone() {
+        String id = adapter.save(TestDataMother.createApprovedPersonalLoanService());
+
+        adapter.clearCache();
+
+        org.junit.jupiter.api.Assertions.assertNull(adapter.findById(id).orElseThrow().terms());
+    }
+
+    @Test
+    void theLastPaymentIsSavedWithTheClosedStatus() {
+        LoanService loan = TestDataMother.createApprovedPersonalLoanService();
+        loan.disburse(new com.loanworkflow.loan.LoanTerms("annuity", BigDecimal.TEN, 1));
+        loan.pay(1);
+        String id = adapter.save(loan);
+
+        adapter.clearCache();
+
+        assertEquals(LoanStatus.CLOSED, adapter.findById(id).orElseThrow().loan().status());
+    }
 }
