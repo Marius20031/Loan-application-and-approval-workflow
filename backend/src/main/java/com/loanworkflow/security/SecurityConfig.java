@@ -39,8 +39,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/logout").authenticated()
                         .requestMatchers(HttpMethod.POST, "/loans").hasRole("APPLICANT")
                         .requestMatchers(HttpMethod.GET, "/loans", "/loans/*", "/loans/*/history", "/loans/*/schedule",
-                                "/loans/*/payments")
+                                "/loans/*/payments", "/loans/*/files", "/loans/*/files/*")
                                 .authenticated()
+                        .requestMatchers(HttpMethod.POST, "/loans/*/files").hasRole("APPLICANT")
                         .requestMatchers(HttpMethod.POST, "/loans/*/documents", "/loans/*/score").hasRole("OFFICER")
                         .requestMatchers(HttpMethod.POST, "/loans/*/payments").hasRole("APPLICANT")
                         .requestMatchers(HttpMethod.POST, "/loans/*/disburse").hasAnyRole("OFFICER", "APPROVER")
