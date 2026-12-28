@@ -66,6 +66,17 @@ describe('AuthService', () => {
     expect(service.currentUser()).toBe('alice');
   });
 
+  it('signs in with a new account and tells the other tabs', () => {
+    service.register('alice', 'password123').subscribe();
+
+    const req = http.expectOne('/api/register');
+    expect(req.request.body).toEqual({ username: 'alice', password: 'password123' });
+    req.flush(ALICE);
+
+    expect(service.currentUser()).toBe('alice');
+    expect(channel.postMessage).toHaveBeenCalledTimes(1);
+  });
+
   it('sends customers to the home page and staff to the admin area', () => {
     service.login('alice', 'password123').subscribe();
     http.expectOne('/api/login').flush(ALICE);

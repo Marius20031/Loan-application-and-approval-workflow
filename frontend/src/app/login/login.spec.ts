@@ -34,6 +34,10 @@ describe('Login', () => {
     await fixture.whenStable();
   }
 
+  it('links to the register page', () => {
+    expect(page().querySelector('.switch a')?.getAttribute('href')).toBe('/register');
+  });
+
   it('does not call the backend when fields are empty', async () => {
     await submit('', '');
 

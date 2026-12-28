@@ -1,0 +1,69 @@
+<app-auth-page>
+  <h2>Create an account</h2>
+  <p class="subtitle">For customers who want to apply for a loan.</p>
+
+  <form class="spaced" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Username</mat-label>
+      <input
+        matInput
+        formControlName="username"
+        autocomplete="username"
+        autocapitalize="none"
+        spellcheck="false"
+      />
+      <mat-hint>3 to 30 lowercase letters, numbers, dots or dashes.</mat-hint>
+      <mat-error>Use 3 to 30 lowercase letters, numbers, dots or dashes.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Password</mat-label>
+      <input
+        matInput
+        [type]="hidePassword() ? 'password' : 'text'"
+        formControlName="password"
+        autocomplete="new-password"
+        (input)="form.controls.repeat.updateValueAndValidity()"
+      />
+      <button
+        mat-icon-button
+        matSuffix
+        type="button"
+        (click)="hidePassword.set(!hidePassword())"
+        [attr.aria-label]="hidePassword() ? 'Show password' : 'Hide password'"
+      >
+        <mat-icon>{{ hidePassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
+      </button>
+      <mat-hint>At least 8 characters.</mat-hint>
+      @if (form.controls.password.hasError('tooLong')) {
+        <mat-error>This password is too long.</mat-error>
+      } @else {
+        <mat-error>Use at least 8 characters.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Repeat password</mat-label>
+      <input
+        matInput
+        [type]="hidePassword() ? 'password' : 'text'"
+        formControlName="repeat"
+        autocomplete="new-password"
+      />
+      <mat-error>Enter the same password again.</mat-error>
+    </mat-form-field>
+
+    @if (error(); as message) {
+      <p class="error" role="alert">
+        <mat-icon>error</mat-icon>
+        {{ message }}
+      </p>
+    }
+
+    <button mat-flat-button type="submit" [disabled]="saving()">
+      {{ saving() ? 'Creating account...' : 'Create account' }}
+    </button>
+  </form>
+
+  <p class="switch">Already have an account? <a routerLink="/login">Sign in</a></p>
+</app-auth-page>

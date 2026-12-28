@@ -12,6 +12,7 @@ What the backend and the frontend agreed to send each other. The frontend builds
 | 4 | [Sessions and roles](#4-sessions-and-roles) | Done, except the `Secure` cookie in `prod` | Done | items 1 and 2 |
 | 5 | [Loan types and document upload](#5-loan-types-and-document-upload) | To do | Done | item 6, both change the same files |
 | 6 | [Repayments](#6-repayments) | To do | Done | |
+| 7 | [Register](#7-register) | To do | Done | |
 
 ## How to work with this file
 
@@ -310,3 +311,35 @@ In Azure Blob Storage. The database only has the row in `loan_documents`. Nobody
 - Set item 6 to "Done", add both endpoints to "What exists today", and describe repayments in the README.
 
 **Done when** tests cover each wrong term (400), a due date at the end of a month, a payment on its due date and one day later, paying in order, paying the same number twice (409), the last payment closing the loan, `overduePayments` in the list, the terms and payments after a restart (`clearCache`), 403 for staff who try to pay, 404 for another person's loan, and a loan paid out without terms.
+
+## 7. Register
+
+**Why:** only the demo users can sign in. A new customer cannot create an account.
+
+`POST /register` creates an account and signs in with it:
+
+```json
+{ "username": "ana.pop", "password": "at least 8 characters" }
+```
+
+- It returns 201 with the same body as `POST /login`: `message`, `username` and `role`. It also starts a session with a new session id, in the same way.
+- **The new user is always an `APPLICANT`.** A `role` in the body is ignored. Otherwise anybody could register as an approver and approve loans. Accounts for officers and approvers are not made here.
+- `username` has 3 to 30 characters: lowercase letters, numbers, `.`, `_` and `-`. Only lowercase, so nobody can register as `Alice` next to `alice`. Anything else returns 400.
+- `password` has at least 8 characters and at most 72 bytes in UTF-8, because BCrypt does not use more than that. Anything else returns 400.
+- A username that exists returns 409 with "This username is already taken."
+- The answers and the logs never contain the password or its hash.
+
+**Where it goes in the backend**
+
+- `AuthController` and `AuthService`, next to `login`. Move the part of `login` that starts the session into its own method and use it for both.
+- The body is a record with only `username` and `password`. Do not read it into `UserEntity`.
+- Hash the password with the `PasswordEncoder` that `login` uses.
+- `SecurityConfig`: `POST /register` is `permitAll`, like `/login`.
+- Two people can ask for the same name at the same moment. The database refuses the second one, and that has to be the 409 above, not a 500.
+- Set item 7 to "Done", and add the endpoint to "What exists today" and the README.
+
+**The frontend is ready.** The login page links to the register page. Until this endpoint exists, creating an account sends the user back to the login page.
+
+**Not in this version:** an email address, a new password for people who forgot it, and a limit on how many accounts or sign-ins somebody can try. The limit is needed before the application is put online.
+
+**Done when** tests cover a new account that can sign in and apply for a loan, a `role` of `APPROVER` in the body that is ignored, each wrong username and password (400), a password of 72 bytes and one of 73, a username that is taken (409), a new session id, and a password that is not saved as plain text.

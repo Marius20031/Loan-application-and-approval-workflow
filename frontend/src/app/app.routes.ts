@@ -6,6 +6,11 @@ import { Shell } from './shell/shell';
 export const routes: Routes = [
   { path: 'login', component: Login, canActivate: [signedOutGuard] },
   {
+    path: 'register',
+    canActivate: [signedOutGuard],
+    loadComponent: () => import('./register/register').then((m) => m.Register),
+  },
+  {
     // Bank employees: officers and approvers.
     path: 'admin',
     component: Shell,
