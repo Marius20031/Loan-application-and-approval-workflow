@@ -49,7 +49,7 @@ describe('LoanService', () => {
     service.checkDocuments('abc').subscribe();
     service.score('abc', { monthlyIncome: 5000, monthlyDebt: 500, yearsEmployed: 4, missedPayments: 0 }).subscribe();
     service.approve('abc').subscribe();
-    service.disburse('abc').subscribe();
+    service.disburse('abc', { method: 'annuity', rate: 10, months: 12 }).subscribe();
 
     expect(http.expectOne('/api/loans/abc/documents').request.method).toBe('POST');
     expect(http.expectOne('/api/loans/abc/score').request.body).toEqual({
@@ -59,13 +59,27 @@ describe('LoanService', () => {
       missedPayments: 0,
     });
     expect(http.expectOne('/api/loans/abc/approve').request.body).toEqual({});
-    expect(http.expectOne('/api/loans/abc/disburse').request.method).toBe('POST');
+    expect(http.expectOne('/api/loans/abc/disburse').request.body).toEqual({
+      method: 'annuity',
+      rate: 10,
+      months: 12,
+    });
   });
 
   it('asks for the history of a loan', () => {
     service.history('abc').subscribe();
 
     expect(http.expectOne('/api/loans/abc/history').request.method).toBe('GET');
+  });
+
+  it('asks for the payments and pays one month', () => {
+    service.payments('abc').subscribe();
+    expect(http.expectOne('/api/loans/abc/payments').request.method).toBe('GET');
+
+    service.pay('abc', 2).subscribe();
+    const req = http.expectOne('/api/loans/abc/payments').request;
+    expect(req.method).toBe('POST');
+    expect(req.body).toEqual({ number: 2 });
   });
 
   it('rejects a loan with the reason', () => {

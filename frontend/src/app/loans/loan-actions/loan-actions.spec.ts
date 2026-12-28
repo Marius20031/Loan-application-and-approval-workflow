@@ -168,7 +168,7 @@ describe('LoanActions', () => {
 
     await show('APPROVED');
 
-    expect(page().querySelector('button')?.textContent).toContain('Disburse loan');
+    expect(page().querySelector('button[type=submit]')?.textContent).toContain('Pay out loan');
   });
 
   it('shows why an approval was refused', async () => {
@@ -191,13 +191,20 @@ describe('LoanActions', () => {
     expect(changed).not.toHaveBeenCalled();
   });
 
-  it('disburses an approved loan', async () => {
+  it('pays out an approved loan with the terms', async () => {
     api.disburse.mockReturnValue(of({ id: 'abc', status: 'REPAYING', amount: 25000 }));
     await show('APPROVED');
 
-    await click();
+    await fill(['10', '12']);
 
-    expect(api.disburse).toHaveBeenCalledWith('abc');
+    expect(api.disburse).toHaveBeenCalledWith('abc', { method: 'annuity', rate: 10, months: 12 });
     expect(changed).toHaveBeenCalledWith(expect.objectContaining({ status: 'REPAYING' }));
+  });
+
+  it('has nothing left to do for a closed loan', async () => {
+    await show('CLOSED');
+
+    expect(page().textContent).toContain('The customer paid back the whole loan');
+    expect(page().querySelector('button')).toBeNull();
   });
 });

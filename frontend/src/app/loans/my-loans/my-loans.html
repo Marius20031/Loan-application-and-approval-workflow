@@ -15,7 +15,12 @@
       <li>
         <a [routerLink]="['/loans', loan.id]">
           <span class="amount">{{ loan.amount | number: '1.0-2' }}</span>
-          <span class="date">Applied {{ loan.createdAt | date: 'd MMM y' }}</span>
+          <span class="date">
+            Applied {{ loan.createdAt | date: 'd MMM y' }}
+            @if (loan.overduePayments) {
+              <strong class="late">Payment overdue</strong>
+            }
+          </span>
           <app-status-chip [status]="loan.status" />
           <mat-icon>chevron_right</mat-icon>
         </a>

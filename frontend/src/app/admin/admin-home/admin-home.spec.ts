@@ -107,6 +107,24 @@ describe('AdminHome', () => {
     expect(list).toHaveBeenLastCalledWith({ status: undefined });
   });
 
+  it('shows only the loans with a late payment under Overdue', async () => {
+    const { fixture, page } = await show('carol', 'APPROVER');
+    list.mockReturnValue(
+      of([
+        { ...scored, id: 'late', status: 'REPAYING', overduePayments: 2 },
+        { ...scored, id: 'on-time', status: 'REPAYING', overduePayments: 0 },
+      ]),
+    );
+    const buttons = Array.from(page.querySelectorAll<HTMLButtonElement>('.filters button'));
+
+    buttons.find((b) => b.textContent?.includes('Overdue'))!.click();
+    await fixture.whenStable();
+
+    expect(list).toHaveBeenLastCalledWith({ status: 'REPAYING' });
+    expect(page.querySelectorAll('tbody tr').length).toBe(1);
+    expect(page.querySelector('.late')?.textContent).toBe('2 late');
+  });
+
   it('shows the error text when the list cannot be loaded', async () => {
     list.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
     const { page } = await show('carol', 'APPROVER');

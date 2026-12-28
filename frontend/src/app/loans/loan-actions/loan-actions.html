@@ -89,18 +89,21 @@
         }
       }
       @case ('APPROVED') {
-        <h2>Disbursement</h2>
-        <p class="muted">Pay out the money. The repayment period starts right away.</p>
-        <button mat-flat-button type="button" [disabled]="busy()" (click)="disburse()">
-          <mat-icon>payments</mat-icon>
-          Disburse loan
-        </button>
+        <h2>Payout</h2>
+        <p class="muted">
+          Choose how the customer pays the loan back. This cannot be changed after the payout.
+        </p>
+        <app-payout-form [busy]="busy()" (payOut)="disburse($event)" />
       }
       @case ('REJECTED') {
         <h2>No further steps</h2>
         <p class="muted">
           A rejected loan cannot continue. The applicant can submit a new application.
         </p>
+      }
+      @case ('CLOSED') {
+        <h2>No further steps</h2>
+        <p class="muted">The customer paid back the whole loan.</p>
       }
       @default {
         <h2>Repayment in progress</h2>

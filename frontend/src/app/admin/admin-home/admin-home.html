@@ -42,7 +42,12 @@
             <td>{{ loan.applicant }}</td>
             <td class="num">{{ loan.amount | number: '1.0-2' }}</td>
             <td>{{ loan.createdAt | date: 'd MMM y, HH:mm' }}</td>
-            <td><app-status-chip [status]="loan.status" /></td>
+            <td>
+              <app-status-chip [status]="loan.status" />
+              @if (loan.overduePayments; as late) {
+                <span class="late">{{ late }} late</span>
+              }
+            </td>
             <td>
               {{ loan.score ?? '–' }}
               @if (loan.risk; as risk) {

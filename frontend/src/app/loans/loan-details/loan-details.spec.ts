@@ -10,6 +10,8 @@ import { LoanDetails } from './loan-details';
 describe('LoanDetails', () => {
   let fixture: ComponentFixture<LoanDetails>;
   const get = vi.fn();
+  const payments = () =>
+    of([{ number: 1, status: 'OPEN', dueDate: '2027-01-28', payment: 100, remainingBalance: 0 }]);
 
   async function open(id: string, admin = false) {
     fixture = TestBed.createComponent(LoanDetails);
@@ -24,7 +26,7 @@ describe('LoanDetails', () => {
       imports: [LoanDetails],
       providers: [
         provideRouter([]),
-        { provide: LoanService, useValue: { get, history: () => of([]) } },
+        { provide: LoanService, useValue: { get, history: () => of([]), payments } },
         {
           provide: AuthService,
           useValue: { currentUser: signal('carol'), role: signal('APPROVER') },
@@ -93,6 +95,19 @@ describe('LoanDetails', () => {
 
     const link = page().querySelector('a.schedule')?.getAttribute('href') ?? null;
     expect(link).toBe(linked ? '/loans/abc/schedule' : null);
+  });
+
+  it('shows the payments instead of the calculator once the terms are fixed', async () => {
+    const terms = { method: 'annuity', rate: 10, months: 1 } as const;
+    get.mockReturnValue(of<Loan>({ id: 'abc', status: 'REPAYING', amount: 5000, terms }));
+
+    await open('abc');
+    expect(page().querySelector('a.schedule')).toBeNull();
+    expect(page().querySelector('app-loan-payments button')?.textContent).toContain('Pay month 1');
+
+    await open('abc', true);
+    expect(page().querySelector('app-loan-payments')).not.toBeNull();
+    expect(page().querySelector('app-loan-payments button')).toBeNull();
   });
 
   it.each<[string, Partial<Loan>, string | undefined]>([
