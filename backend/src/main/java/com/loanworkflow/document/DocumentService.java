@@ -113,6 +113,83 @@ public class DocumentService {
         return new StoredFile(row.getFileName(), row.getContentType(), content);
     }
 
+    /** An officer accepts a file. An identity card needs an expiry date that is not in the past. */
+    public List<DocumentView> accept(String loanId, LoanService loan, String fileId, LocalDate expiryDate, String by) {
+        requireSubmitted(loan);
+        DocumentEntity row = documents.findFile(loanId, fileId).orElseThrow(DocumentService::fileNotFound);
+        requirePending(row);
+        if (row.getDocumentType() == DocumentType.IDENTITY_CARD) {
+            if (expiryDate == null) {
+                throw new IllegalArgumentException("An identity card needs an expiry date.");
+            }
+            if (expiryDate.isBefore(LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC))) {
+                throw new IllegalArgumentException("The expiry date cannot be in the past.");
+            }
+            row.setExpiryDate(endOfDay(expiryDate));
+        } else {
+            row.setExpiryDate(null);
+        }
+        row.setStatus(DocumentStatus.VERIFIED);
+        row.setVerifiedBy(by);
+        row.setVerifiedAt(clock.instant());
+        row.setRejectionReason(null);
+        documents.update(row);
+        return list(loanId, loan);
+    }
+
+    /** An officer rejects a file and says why. The customer reads the reason. */
+    public List<DocumentView> reject(String loanId, LoanService loan, String fileId, String reason, String by) {
+        requireSubmitted(loan);
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("A reason is required.");
+        }
+        if (reason.trim().length() > 500) {
+            throw new IllegalArgumentException("The reason has at most 500 characters.");
+        }
+        DocumentEntity row = documents.findFile(loanId, fileId).orElseThrow(DocumentService::fileNotFound);
+        requirePending(row);
+        row.setStatus(DocumentStatus.REJECTED);
+        row.setRejectionReason(reason.trim());
+        row.setVerifiedBy(by);
+        row.setVerifiedAt(clock.instant());
+        documents.update(row);
+        return list(loanId, loan);
+    }
+
+    /** The step to DOCUMENTS_CHECKED: every document the loan needs has to be accepted. */
+    public void check(String loanId, LoanService loan) {
+        refreshExpiry(loanId, loan);
+        List<DocumentEntity> rows = documents.findByLoan(loanId);
+        List<String> problems = new java.util.ArrayList<>();
+        for (DocumentType type : required(loan)) {
+            DocumentEntity row = rows.stream().filter(d -> d.getDocumentType() == type).findFirst().orElse(null);
+            if (row == null) {
+                problems.add(label(type) + " (missing)");
+            } else if (row.getStatus() != DocumentStatus.VERIFIED) {
+                problems.add(label(type) + " (" + describe(row.getStatus()) + ")");
+            }
+        }
+        if (!problems.isEmpty()) {
+            throw new IllegalStateException("These documents are not accepted yet: " + String.join(", ", problems) + ".");
+        }
+        loan.checkDocuments(checkService, loan.loanType(), rows);
+    }
+
+    private static String describe(DocumentStatus status) {
+        return switch (status) {
+            case PENDING -> "waiting for check";
+            case REJECTED -> "rejected";
+            case EXPIRED -> "expired";
+            case VERIFIED -> "accepted";
+        };
+    }
+
+    private static void requirePending(DocumentEntity row) {
+        if (row.getStatus() != DocumentStatus.PENDING) {
+            throw new IllegalStateException("This file was already checked.");
+        }
+    }
+
     // ---- helpers ----
 
     Set<DocumentType> required(LoanService loan) {

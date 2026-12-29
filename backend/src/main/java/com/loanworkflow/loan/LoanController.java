@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.loanworkflow.approval.Role;
+import com.loanworkflow.document.DocumentService;
 import com.loanworkflow.approval.User;
 import com.loanworkflow.repayment.AnnuityStrategy;
 import com.loanworkflow.repayment.FixedPrincipalStrategy;
@@ -44,9 +45,11 @@ public class LoanController {
     }
 
     private final LoanRepository repository;
+    private final DocumentService documents;
 
-    public LoanController(LoanRepository repository) {
+    public LoanController(LoanRepository repository, DocumentService documents) {
         this.repository = repository;
+        this.documents = documents;
     }
 
     // A new application is saved and starts as SUBMITTED
@@ -105,7 +108,8 @@ public class LoanController {
     @PostMapping("/loans/{id}/documents")
     public LoanResponse checkDocuments(@PathVariable String id) {
         LoanService loan = find(id);
-        loan.checkDocuments();
+        // Every document the loan needs has to be accepted first
+        documents.check(id, loan);
         repository.save(loan);
         return toResponse(id, loan);
     }

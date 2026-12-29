@@ -12,6 +12,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -22,6 +23,12 @@ import com.loanworkflow.loan.LoanService;
 
 @RestController
 public class DocumentController {
+
+    public record AcceptRequest(java.time.LocalDate expiryDate) {
+    }
+
+    public record RejectFileRequest(String reason) {
+    }
 
     private final LoanRepository loans;
     private final DocumentService documents;
@@ -44,6 +51,20 @@ public class DocumentController {
                                      @RequestParam("file") MultipartFile file,
                                      Authentication who) throws java.io.IOException {
         return documents.upload(id, findFor(id, who), type, file.getOriginalFilename(), file.getBytes());
+    }
+
+    // An officer accepts the file. An identity card needs an expiry date.
+    @PostMapping("/loans/{id}/files/{fileId}/accept")
+    public List<DocumentView> accept(@PathVariable String id, @PathVariable String fileId,
+                                     @RequestBody AcceptRequest request, Authentication who) {
+        return documents.accept(id, findFor(id, who), fileId, request.expiryDate(), who.getName());
+    }
+
+    // An officer rejects the file and says why
+    @PostMapping("/loans/{id}/files/{fileId}/reject")
+    public List<DocumentView> reject(@PathVariable String id, @PathVariable String fileId,
+                                     @RequestBody RejectFileRequest request, Authentication who) {
+        return documents.reject(id, findFor(id, who), fileId, request.reason(), who.getName());
     }
 
     // The file itself, so the page can open it in a new tab

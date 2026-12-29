@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.loanworkflow.approval.ApprovalException;
+import com.loanworkflow.document.IncompleteDocumentsException;
 import com.loanworkflow.storage.StorageUnavailableException;
 
 /** Turns domain errors into HTTP answers with a short message. */
@@ -40,7 +41,8 @@ public class ApiExceptionHandler {
     }
 
     // The request is fine, but the loan is not in a state that allows it
-    @ExceptionHandler({InvalidTransitionException.class, ApprovalException.class, IllegalStateException.class})
+    @ExceptionHandler({InvalidTransitionException.class, ApprovalException.class, IllegalStateException.class,
+            IncompleteDocumentsException.class})
     public ResponseEntity<Map<String, String>> conflict(RuntimeException e) {
         return error(HttpStatus.CONFLICT, e);
     }
