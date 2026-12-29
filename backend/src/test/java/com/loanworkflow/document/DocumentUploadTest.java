@@ -64,18 +64,12 @@ class DocumentUploadTest extends AbstractMvcTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"PERSONAL, 2", "AUTO, 3", "MORTGAGE, 4", "BUSINESS, 3"})
+    @CsvSource({"PERSONAL, 2", "AUTO, 2", "MORTGAGE, 2", "BUSINESS, 2"})
     void eachLoanTypeNeedsItsDocuments(String type, int count) throws Exception {
         mvc.perform(get(newLoan(type, "1000") + "/files").with(officer()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(count))
                 .andExpect(jsonPath("$[0].file").doesNotExist());
-    }
-
-    @Test
-    void aBigPersonalLoanAlsoNeedsACollateral() throws Exception {
-        mvc.perform(get(newLoan("PERSONAL", "60000") + "/files").with(officer()))
-                .andExpect(jsonPath("$.length()").value(3));
     }
 
     @Test

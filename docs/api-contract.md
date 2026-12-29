@@ -167,7 +167,7 @@ Every endpoint that returns the loan returns this:
 - `POST /loans` also takes `loanType`: `PERSONAL`, `AUTO`, `MORTGAGE` or `BUSINESS`. Without it the loan is `PERSONAL`. An unknown value returns 400.
 - Every endpoint that returns the loan also returns `loanType`. Loans that exist already are `PERSONAL` in the database, unless they are sample loans.
 
-**The documents of a loan**
+**The documents of a loan.** Every loan type needs the same two documents: `IDENTITY_CARD` and `PROOF_OF_INCOME`, whatever the amount.
 
 `GET /loans/{id}/files` returns one entry for each document the loan needs, with the file the customer added or `null`:
 

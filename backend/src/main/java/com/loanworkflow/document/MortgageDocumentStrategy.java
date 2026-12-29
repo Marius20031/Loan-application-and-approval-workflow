@@ -22,11 +22,6 @@ public class MortgageDocumentStrategy implements DocumentRequirementStrategy {
 
     @Override
     public Set<DocumentType> requiredDocuments(BigDecimal amount) {
-        return EnumSet.of(
-                DocumentType.IDENTITY_CARD,
-                DocumentType.PROOF_OF_INCOME,
-                DocumentType.PROPERTY_DEED,
-                DocumentType.TAX_RECORD
-        );
+        return EnumSet.of(DocumentType.IDENTITY_CARD, DocumentType.PROOF_OF_INCOME);
     }
 }

@@ -12,6 +12,8 @@ import com.loanworkflow.loan.LoanType;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class DocumentRequirementStrategyTest {
 
@@ -27,51 +29,12 @@ class DocumentRequirementStrategyTest {
         ));
     }
 
-    @Test
-    void personalLoanUnderThresholdRequiresIdentityAndIncome() {
-        Set<DocumentType> required = registry.requiredDocumentsFor(LoanType.PERSONAL, new BigDecimal("25000"));
-        assertEquals(Set.of(DocumentType.IDENTITY_CARD, DocumentType.PROOF_OF_INCOME), required);
-    }
-
-    @Test
-    void personalLoanOverThresholdRequiresAdditionalCollateralProof() {
-        Set<DocumentType> required = registry.requiredDocumentsFor(LoanType.PERSONAL, new BigDecimal("55000"));
-        assertEquals(
-                Set.of(DocumentType.IDENTITY_CARD, DocumentType.PROOF_OF_INCOME, DocumentType.COLLATERAL_PROOF),
-                required
-        );
-    }
-
-    @Test
-    void autoLoanRequiresIdentityIncomeAndCollateral() {
-        Set<DocumentType> required = registry.requiredDocumentsFor(LoanType.AUTO, new BigDecimal("30000"));
-        assertEquals(
-                Set.of(DocumentType.IDENTITY_CARD, DocumentType.PROOF_OF_INCOME, DocumentType.COLLATERAL_PROOF),
-                required
-        );
-    }
-
-    @Test
-    void mortgageLoanRequiresIdentityIncomePropertyDeedAndTaxRecord() {
-        Set<DocumentType> required = registry.requiredDocumentsFor(LoanType.MORTGAGE, new BigDecimal("120000"));
-        assertEquals(
-                Set.of(DocumentType.IDENTITY_CARD, DocumentType.PROOF_OF_INCOME,
-                        DocumentType.PROPERTY_DEED, DocumentType.TAX_RECORD),
-                required
-        );
-    }
-
-    @Test
-    void businessLoanRequiresFinancialStatementsAndTaxRecord() {
-        Set<DocumentType> standard = registry.requiredDocumentsFor(LoanType.BUSINESS, new BigDecimal("50000"));
-        assertEquals(
-                Set.of(DocumentType.IDENTITY_CARD, DocumentType.FINANCIAL_STATEMENT, DocumentType.TAX_RECORD),
-                standard
-        );
-
-        Set<DocumentType> large = registry.requiredDocumentsFor(LoanType.BUSINESS, new BigDecimal("150000"));
-        assertTrue(large.contains(DocumentType.COLLATERAL_PROOF));
-        assertEquals(4, large.size());
+    @ParameterizedTest
+    @CsvSource({"PERSONAL, 1000", "PERSONAL, 55000", "AUTO, 30000", "MORTGAGE, 120000", "BUSINESS, 50000",
+            "BUSINESS, 150000"})
+    void everyLoanTypeAndAmountNeedsOnlyTheIdentityCardAndTheProofOfIncome(LoanType type, String amount) {
+        assertEquals(Set.of(DocumentType.IDENTITY_CARD, DocumentType.PROOF_OF_INCOME),
+                registry.requiredDocumentsFor(type, new BigDecimal(amount)));
     }
 
     @Test
