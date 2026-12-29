@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.loanworkflow.approval.Role;
+import com.loanworkflow.document.DocumentService;
 import com.loanworkflow.approval.User;
 import com.loanworkflow.repayment.AnnuityStrategy;
 import com.loanworkflow.repayment.FixedPrincipalStrategy;
@@ -30,7 +31,9 @@ import com.loanworkflow.scoring.ScoreResult;
 @RestController
 public class LoanController {
 
-    public record CreateLoanRequest(String applicant, BigDecimal amount) {
+    public record CreateLoanRequest(String applicant, BigDecimal amount, String loanType,
+                                    BigDecimal monthlyIncome, BigDecimal monthlyDebt,
+                                    Integer yearsEmployed, Integer missedPayments) {
     }
 
     public record RejectRequest(String reason) {
@@ -44,9 +47,11 @@ public class LoanController {
     }
 
     private final LoanRepository repository;
+    private final DocumentService documents;
 
-    public LoanController(LoanRepository repository) {
+    public LoanController(LoanRepository repository, DocumentService documents) {
         this.repository = repository;
+        this.documents = documents;
     }
 
     // A new application is saved and starts as SUBMITTED
@@ -61,6 +66,8 @@ public class LoanController {
                 request.amount(),
                 new RuleBasedScoringStrategy(),
                 Clock.systemUTC());
+        loan.setLoanType(loanTypeFrom(request.loanType()));
+        loan.setProfile(profileFrom(request));
         String id = repository.save(loan);
         return ResponseEntity.created(URI.create("/loans/" + id)).body(toResponse(id, loan));
     }
@@ -104,16 +111,23 @@ public class LoanController {
     @PostMapping("/loans/{id}/documents")
     public LoanResponse checkDocuments(@PathVariable String id) {
         LoanService loan = find(id);
-        loan.checkDocuments();
+        // Every document the loan needs has to be accepted first
+        documents.check(id, loan);
         repository.save(loan);
         return toResponse(id, loan);
     }
 
     // The applicant's finances are scored; a HIGH risk loan is rejected right away
     @PostMapping("/loans/{id}/score")
-    public ScoreResponse score(@PathVariable String id, @RequestBody CreditProfile profile) {
+    public ScoreResponse score(@PathVariable String id, @RequestBody(required = false) CreditProfile profile) {
         LoanService loan = find(id);
-        loan.score(profile);
+        // The figures the customer gave are used. Figures in the body replace them, for example after a check.
+        CreditProfile used = profile != null ? profile : loan.profile();
+        if (used == null) {
+            throw new IllegalArgumentException("This loan has no financial figures. Send them in the body.");
+        }
+        loan.score(used);
+        loan.setProfile(used);
         repository.save(loan);
         ScoreResult result = loan.scoreResult();
         return new ScoreResponse(id, loan.loan().status(), result.score(), result.risk());
@@ -191,6 +205,32 @@ public class LoanController {
         };
     }
 
+    // The four figures come together or not at all. Without them the officer gives them at scoring.
+    private static CreditProfile profileFrom(CreateLoanRequest r) {
+        if (r.monthlyIncome() == null && r.monthlyDebt() == null && r.yearsEmployed() == null
+                && r.missedPayments() == null) {
+            return null;
+        }
+        if (r.monthlyIncome() == null || r.monthlyDebt() == null || r.yearsEmployed() == null
+                || r.missedPayments() == null) {
+            throw new IllegalArgumentException(
+                    "Give all four figures: monthlyIncome, monthlyDebt, yearsEmployed and missedPayments.");
+        }
+        return new CreditProfile(r.monthlyIncome(), r.monthlyDebt(), r.yearsEmployed(), r.missedPayments());
+    }
+
+    // Without a loan type the loan is PERSONAL
+    private static LoanType loanTypeFrom(String value) {
+        if (value == null || value.isBlank()) {
+            return LoanType.PERSONAL;
+        }
+        try {
+            return LoanType.valueOf(value);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("unknown loan type: " + value);
+        }
+    }
+
     private static boolean isApplicant(Authentication who) {
         return who.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_APPLICANT"));
     }
@@ -224,6 +264,8 @@ public class LoanController {
                 loan.rejectionReason(),
                 loan.rejectedBy(),
                 loan.terms(),
-                loan.overduePayments());
+                loan.overduePayments(),
+                loan.loanType(),
+                loan.profile());
     }
 }

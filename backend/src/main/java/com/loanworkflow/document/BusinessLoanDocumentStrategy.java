@@ -16,8 +16,6 @@ import org.springframework.stereotype.Component;
 @Component
 public class BusinessLoanDocumentStrategy implements DocumentRequirementStrategy {
 
-    public static final BigDecimal HIGH_VALUE_BUSINESS_THRESHOLD = new BigDecimal("100000");
-
     @Override
     public boolean supports(LoanType loanType) {
         return loanType == LoanType.BUSINESS;
@@ -25,14 +23,6 @@ public class BusinessLoanDocumentStrategy implements DocumentRequirementStrategy
 
     @Override
     public Set<DocumentType> requiredDocuments(BigDecimal amount) {
-        Set<DocumentType> required = EnumSet.of(
-                DocumentType.IDENTITY_CARD,
-                DocumentType.FINANCIAL_STATEMENT,
-                DocumentType.TAX_RECORD
-        );
-        if (amount != null && amount.compareTo(HIGH_VALUE_BUSINESS_THRESHOLD) > 0) {
-            required.add(DocumentType.COLLATERAL_PROOF);
-        }
-        return required;
+        return EnumSet.of(DocumentType.IDENTITY_CARD, DocumentType.PROOF_OF_INCOME);
     }
 }

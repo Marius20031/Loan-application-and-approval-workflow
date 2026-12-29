@@ -36,6 +36,8 @@ export interface Loan {
   loanType?: LoanType;
   /** How many payments are late. */
   overduePayments?: number;
+  /** The figures the customer gave about their finances. */
+  profile?: CreditProfile | null;
 }
 
 /** How a loan is paid back. The rate is in percent per year. */
@@ -121,8 +123,8 @@ export class LoanService {
   private readonly http = inject(HttpClient);
 
   /** The applicant is the signed-in user; the backend takes it from the session. */
-  create(amount: number, loanType: LoanType): Observable<Loan> {
-    return this.http.post<Loan>('/api/loans', { amount, loanType });
+  create(amount: number, loanType: LoanType, profile: CreditProfile): Observable<Loan> {
+    return this.http.post<Loan>('/api/loans', { amount, loanType, ...profile });
   }
 
   /** The loans, newest first. Both filters are optional. */
@@ -150,8 +152,9 @@ export class LoanService {
     return this.http.post<Loan>(this.url(id, 'documents'), {});
   }
 
-  score(id: string, profile: CreditProfile): Observable<ScoreResult> {
-    return this.http.post<ScoreResult>(this.url(id, 'score'), profile);
+  /** Without figures the backend scores with the ones the customer gave. */
+  score(id: string, profile?: CreditProfile): Observable<ScoreResult> {
+    return this.http.post<ScoreResult>(this.url(id, 'score'), profile ?? null);
   }
 
   /** The approver is the signed-in user; the backend takes it from the session. */

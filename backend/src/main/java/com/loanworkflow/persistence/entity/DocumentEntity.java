@@ -16,9 +16,15 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 @Entity
-@Table(name = "loan_documents")
+@Table(
+        name = "loan_documents",
+        uniqueConstraints = {
+                @UniqueConstraint(name = "uk_loan_document_type", columnNames = {"loan_id", "document_type"})
+        }
+)
 public class DocumentEntity {
 
     @Id
@@ -39,6 +45,10 @@ public class DocumentEntity {
 
     @Column(name = "file_name", length = 255, nullable = false)
     private String fileName;
+
+    // What the first bytes of the file said. It allows null: rows exist that were saved before this column
+    @Column(name = "content_type", length = 30)
+    private String contentType;
 
     @Column(name = "file_hash", length = 64)
     private String fileHash;
@@ -124,6 +134,14 @@ public class DocumentEntity {
 
     public void setFileName(String fileName) {
         this.fileName = fileName;
+    }
+
+    public String getContentType() {
+        return contentType;
+    }
+
+    public void setContentType(String contentType) {
+        this.contentType = contentType;
     }
 
     public String getFileHash() {

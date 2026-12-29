@@ -10,13 +10,10 @@ import org.springframework.stereotype.Component;
 
 /**
  * Document requirements strategy for personal unsecured loans.
- * Personal loans require identity proof and income proof.
- * For amounts exceeding 50,000 EUR, collateral proof is also mandated.
+ * Every loan type needs the identity card and the proof of income.
  */
 @Component
 public class PersonalLoanDocumentStrategy implements DocumentRequirementStrategy {
-
-    public static final BigDecimal HIGH_VALUE_THRESHOLD = new BigDecimal("50000");
 
     @Override
     public boolean supports(LoanType loanType) {
@@ -25,10 +22,6 @@ public class PersonalLoanDocumentStrategy implements DocumentRequirementStrategy
 
     @Override
     public Set<DocumentType> requiredDocuments(BigDecimal amount) {
-        Set<DocumentType> required = EnumSet.of(DocumentType.IDENTITY_CARD, DocumentType.PROOF_OF_INCOME);
-        if (amount != null && amount.compareTo(HIGH_VALUE_THRESHOLD) > 0) {
-            required.add(DocumentType.COLLATERAL_PROOF);
-        }
-        return required;
+        return EnumSet.of(DocumentType.IDENTITY_CARD, DocumentType.PROOF_OF_INCOME);
     }
 }

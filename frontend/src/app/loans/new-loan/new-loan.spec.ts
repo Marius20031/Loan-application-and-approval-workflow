@@ -29,10 +29,13 @@ describe('NewLoan', () => {
   const page = () => fixture.nativeElement as HTMLElement;
   const inputs = () => Array.from(page().querySelectorAll('input'));
 
-  async function submit(amount: string) {
-    const amountInput = inputs()[1];
-    amountInput.value = amount;
-    amountInput.dispatchEvent(new Event('input'));
+  async function submit(amount: string, figures = ['5000', '500', '4', '0']) {
+    // inputs: applicant, amount, then the four figures
+    [amount, ...figures].forEach((value, i) => {
+      const input = inputs()[i + 1];
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    });
     page().querySelector('form')!.dispatchEvent(new Event('submit'));
     await fixture.whenStable();
   }
@@ -48,12 +51,24 @@ describe('NewLoan', () => {
     expect(page().querySelector('mat-error')?.textContent).toContain('greater than 0');
   });
 
+  it('does not submit without the figures about the finances', async () => {
+    await submit('25000', ['', '', '', '']);
+
+    expect(create).not.toHaveBeenCalled();
+    expect(page().querySelectorAll('mat-error').length).toBe(4);
+  });
+
   it('submits the application and shows its reference', async () => {
     create.mockReturnValue(of({ id: 'abc-123', status: 'SUBMITTED', amount: 25000 }));
 
     await submit('25000');
 
-    expect(create).toHaveBeenCalledWith(25000, 'PERSONAL');
+    expect(create).toHaveBeenCalledWith(25000, 'PERSONAL', {
+      monthlyIncome: 5000,
+      monthlyDebt: 500,
+      yearsEmployed: 4,
+      missedPayments: 0,
+    });
     expect(page().querySelector('.reference')?.textContent).toContain('abc-123');
     expect(page().querySelector('.status')?.textContent).toContain('Submitted');
     expect(page().querySelector<HTMLAnchorElement>('a.view')?.getAttribute('href')).toBe('/loans/abc-123');

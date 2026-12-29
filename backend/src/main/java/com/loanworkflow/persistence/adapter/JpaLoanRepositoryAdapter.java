@@ -82,6 +82,7 @@ public class JpaLoanRepositoryAdapter implements LoanRepository {
                 });
 
         entity.setAmount(loan.amount());
+        entity.setLoanType(loan.loanType());
         entity.setStatus(loan.loan().status());
         entity.setRejectionReason(loan.rejectionReason());
         entity.setRejectedBy(loan.rejectedBy());
@@ -106,6 +107,10 @@ public class JpaLoanRepositoryAdapter implements LoanRepository {
             }
         }
 
+        if (loan.profile() != null) {
+            entity.setProfile(loan.profile().monthlyIncome(), loan.profile().monthlyDebt(),
+                    loan.profile().yearsEmployed(), loan.profile().missedPayments());
+        }
         if (loan.terms() != null) {
             entity.setTerms(loan.terms().method(), loan.terms().rate(), loan.terms().months());
         }
@@ -205,8 +210,14 @@ public class JpaLoanRepositoryAdapter implements LoanRepository {
         );
         loanService.setId(entity.getId());
         loanService.setCreatedAt(entity.getCreatedAt());
+        loanService.setLoanType(entity.getLoanType());
         loanService.restoreRejectionReason(entity.getRejectionReason());
         loanService.restoreRejectedBy(entity.getRejectedBy());
+        if (entity.getMonthlyIncome() != null && entity.getMonthlyDebt() != null
+                && entity.getYearsEmployed() != null && entity.getMissedPayments() != null) {
+            loanService.setProfile(new com.loanworkflow.scoring.CreditProfile(entity.getMonthlyIncome(),
+                    entity.getMonthlyDebt(), entity.getYearsEmployed(), entity.getMissedPayments()));
+        }
         if (entity.getTermsMethod() != null && entity.getTermsRate() != null && entity.getTermsMonths() != null) {
             loanService.restoreTerms(new LoanTerms(
                     entity.getTermsMethod(), entity.getTermsRate(), entity.getTermsMonths()));

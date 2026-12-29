@@ -16,6 +16,7 @@ Java 21 + Spring Boot (Maven), in `backend/`.
 - **Register**: `POST /register` creates a customer account (always an APPLICANT) and signs in with it. The username has 3 to 30 characters (lowercase letters, numbers, `.`, `_`, `-`) and the password 8 to 72 bytes. A username that exists returns 409.
 - **Create and read a loan**: `POST /loans` takes an amount, saves the loan for the signed-in customer and returns 201 with an id and status `SUBMITTED`. `GET /loans/{id}` returns it, or 404. A missing amount or an amount <= 0 returns 400. Customers only see their own loans.
 - **Loan flow over HTTP**: `POST /loans/{id}/documents`, `POST /loans/{id}/score` (body: income, debt, years employed, missed payments; HIGH risk is rejected), `POST /loans/{id}/approve`, `POST /loans/{id}/reject` (body: reason), `POST /loans/{id}/disburse`. A step in the wrong order returns 409.
+- **Loan types and documents**: `POST /loans` takes a `loanType` (PERSONAL, AUTO, MORTGAGE or BUSINESS). `GET /loans/{id}/files` lists the documents the loan needs. The customer adds a PDF, PNG or JPG (up to 5 MB) with `POST /loans/{id}/files?type=...`, an officer accepts or rejects it, and `POST /loans/{id}/documents` only works when every document is accepted. The files are kept in Azure Blob Storage (Azurite on a computer: `docker compose up -d`), the database only has the row about each file. A real connection string goes into `STORAGE_CONNECTION_STRING`.
 - **Repayments**: `POST /loans/{id}/disburse` takes the terms (`method`, `rate`, `months`) and saves them. `GET /loans/{id}/payments` lists one payment for each month (`PAID`, `OPEN` or `OVERDUE`), and `POST /loans/{id}/payments` with a `number` pays the next one, in order. The last payment closes the loan. The demo data has a loan with a late payment.
 - **Repayment schedule**: `GET /loans/{id}/schedule?method=annuity|fixed-principal&rate=12&months=12` for an approved loan.
 - **Loan status state machine**: a loan moves SUBMITTED -> DOCUMENTS_CHECKED -> SCORED -> APPROVED -> DISBURSED -> REPAYING -> CLOSED. It can be rejected before approval. Invalid moves throw an exception.
@@ -35,7 +36,7 @@ mvn test
 ### Database setup
 The application uses **PostgreSQL**. The automated tests use a separate in-memory H2 database, so they run without Docker.
 
-1. Start Docker Desktop, then the database: `docker compose up -d`
+1. Start Docker Desktop, then the database and the file storage (Azurite): `docker compose up -d`
 2. Start the backend: `cd backend && mvn spring-boot:run`
 3. Look at the data: `docker exec loan-postgres psql -U loanuser -d loandb -c "select username, role from users;"`
 4. Delete all the data: `docker compose down -v`

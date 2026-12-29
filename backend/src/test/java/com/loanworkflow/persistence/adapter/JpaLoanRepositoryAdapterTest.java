@@ -163,4 +163,40 @@ class JpaLoanRepositoryAdapterTest {
 
         assertEquals(LoanStatus.CLOSED, adapter.findById(id).orElseThrow().loan().status());
     }
+
+    @Test
+    void theLoanTypeIsSavedAndReadBack() {
+        LoanService loan = TestDataMother.createSubmittedLoanService();
+        loan.setLoanType(com.loanworkflow.loan.LoanType.MORTGAGE);
+        String id = adapter.save(loan);
+
+        adapter.clearCache();
+
+        assertEquals(com.loanworkflow.loan.LoanType.MORTGAGE, adapter.findById(id).orElseThrow().loanType());
+        assertEquals(com.loanworkflow.loan.LoanType.MORTGAGE, loanApplicationRepository.findById(id).orElseThrow().getLoanType());
+    }
+
+    @Test
+    void theFiguresOfTheApplicantSurviveARestart() {
+        LoanService loan = TestDataMother.createSubmittedLoanService();
+        loan.setProfile(new com.loanworkflow.scoring.CreditProfile(new BigDecimal("4200"), new BigDecimal("300"), 3, 1));
+        String id = adapter.save(loan);
+
+        adapter.clearCache();
+        com.loanworkflow.scoring.CreditProfile back = adapter.findById(id).orElseThrow().profile();
+
+        assertEquals(0, new BigDecimal("4200").compareTo(back.monthlyIncome()));
+        assertEquals(0, new BigDecimal("300").compareTo(back.monthlyDebt()));
+        assertEquals(3, back.yearsEmployed());
+        assertEquals(1, back.missedPayments());
+    }
+
+    @Test
+    void aLoanSavedWithoutFiguresHasNoProfile() {
+        String id = adapter.save(TestDataMother.createSubmittedLoanService());
+
+        adapter.clearCache();
+
+        org.junit.jupiter.api.Assertions.assertNull(adapter.findById(id).orElseThrow().profile());
+    }
 }

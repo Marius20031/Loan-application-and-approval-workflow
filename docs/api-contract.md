@@ -10,7 +10,7 @@ What the backend and the frontend agreed to send each other. The frontend builds
 | 2 | [List of loans](#2-list-of-loans) | Done | Done | item 1 |
 | 3 | [Status history](#3-status-history) | Done | Done | |
 | 4 | [Sessions and roles](#4-sessions-and-roles) | Done, except the `Secure` cookie in `prod` | Done | items 1 and 2 |
-| 5 | [Loan types and document upload](#5-loan-types-and-document-upload) | To do | Done | item 6, both change the same files |
+| 5 | [Loan types and document upload](#5-loan-types-and-document-upload) | Done | Done | item 6, both change the same files |
 | 6 | [Repayments](#6-repayments) | Done | Done | |
 | 7 | [Register](#7-register) | Done | Done | |
 
@@ -55,6 +55,11 @@ What the backend and the frontend agreed to send each other. The frontend builds
 | `POST /loans/{id}/reject` | `reason` (400 without it, 409 once the loan is approved) | the loan |
 | `POST /loans/{id}/disburse` | `method`, `rate`, `months` | the loan |
 | `POST /loans/{id}/hold` (from #46) | | the loan |
+| `GET /loans/{id}/files` | | list of `type` and `file` (or `null`) |
+| `POST /loans/{id}/files?type=...` | multipart, one part `file` | the same list |
+| `GET /loans/{id}/files/{fileId}` | | the file itself |
+| `POST /loans/{id}/files/{fileId}/accept` | `expiryDate` | the same list |
+| `POST /loans/{id}/files/{fileId}/reject` | `reason` | the same list |
 | `GET /loans/{id}/payments` | | list of `number`, `dueDate`, `payment`, `principal`, `interest`, `remainingBalance`, `status`, `paidAt` |
 | `POST /loans/{id}/payments` | `number` | the loan |
 | `GET /loans/{id}/schedule` | `method`, `rate`, `months` | list of `number`, `payment`, `principal`, `interest`, `remainingBalance` |
@@ -162,7 +167,7 @@ Every endpoint that returns the loan returns this:
 - `POST /loans` also takes `loanType`: `PERSONAL`, `AUTO`, `MORTGAGE` or `BUSINESS`. Without it the loan is `PERSONAL`. An unknown value returns 400.
 - Every endpoint that returns the loan also returns `loanType`. Loans that exist already are `PERSONAL` in the database, unless they are sample loans.
 
-**The documents of a loan**
+**The documents of a loan.** Every loan type needs the same two documents: `IDENTITY_CARD` and `PROOF_OF_INCOME`, whatever the amount.
 
 `GET /loans/{id}/files` returns one entry for each document the loan needs, with the file the customer added or `null`:
 

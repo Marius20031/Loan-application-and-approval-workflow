@@ -20,7 +20,12 @@ describe('LoanActions', () => {
   const changed = vi.fn();
   const role = signal('APPROVER');
 
-  async function show(status: LoanStatus, approvedBy: string[] = [], loanType?: Loan['loanType']) {
+  async function show(
+    status: LoanStatus,
+    approvedBy: string[] = [],
+    loanType?: Loan['loanType'],
+    profile?: Loan['profile'],
+  ) {
     fixture = TestBed.createComponent(LoanActions);
     fixture.componentRef.setInput('loan', {
       id: 'abc',
@@ -28,6 +33,7 @@ describe('LoanActions', () => {
       amount: 25000,
       approvedBy,
       loanType,
+      profile,
     } satisfies Loan);
     fixture.componentInstance.changed.subscribe(changed);
     await fixture.whenStable();
@@ -101,32 +107,30 @@ describe('LoanActions', () => {
     expect(page().querySelector('button')).toBeNull();
   });
 
-  it('scores the applicant and passes the score and risk on to the page', async () => {
+  const FIGURES = { monthlyIncome: 5000, monthlyDebt: 500, yearsEmployed: 4, missedPayments: 0 };
+
+  it('scores with the figures of the customer and passes the score and risk on to the page', async () => {
     role.set('OFFICER');
     api.score.mockReturnValue(of({ id: 'abc', status: 'SCORED', score: 720, risk: 'LOW' }));
-    await show('DOCUMENTS_CHECKED');
+    await show('DOCUMENTS_CHECKED', [], undefined, FIGURES);
 
-    await fill(['5000', '500', '4', '0']);
+    expect(page().querySelector('.figures')?.textContent).toContain('5,000');
+    expect(page().querySelector('input')).toBeNull();
+    click();
 
-    expect(api.score).toHaveBeenCalledWith('abc', {
-      monthlyIncome: 5000,
-      monthlyDebt: 500,
-      yearsEmployed: 4,
-      missedPayments: 0,
-    });
+    // nothing is typed or sent: the backend uses what the customer gave
+    expect(api.score).toHaveBeenCalledWith('abc');
     expect(changed).toHaveBeenCalledWith(
       expect.objectContaining({ amount: 25000, status: 'SCORED', score: 720, risk: 'LOW' }),
     );
   });
 
-  it('does not score with missing figures', async () => {
+  it('does not offer scoring for a loan without the figures of the customer', async () => {
     role.set('OFFICER');
     await show('DOCUMENTS_CHECKED');
 
-    await fill(['', '', '', '']);
-
-    expect(api.score).not.toHaveBeenCalled();
-    expect(page().querySelectorAll('mat-error').length).toBe(4);
+    expect(page().querySelector('button')).toBeNull();
+    expect(page().querySelector('.info')?.textContent).toContain('no financial figures');
   });
 
   it('approves as the signed-in user, also when somebody else approved first', async () => {

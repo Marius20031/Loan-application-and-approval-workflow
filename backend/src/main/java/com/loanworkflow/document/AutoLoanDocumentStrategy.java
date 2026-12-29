@@ -22,10 +22,6 @@ public class AutoLoanDocumentStrategy implements DocumentRequirementStrategy {
 
     @Override
     public Set<DocumentType> requiredDocuments(BigDecimal amount) {
-        return EnumSet.of(
-                DocumentType.IDENTITY_CARD,
-                DocumentType.PROOF_OF_INCOME,
-                DocumentType.COLLATERAL_PROOF
-        );
+        return EnumSet.of(DocumentType.IDENTITY_CARD, DocumentType.PROOF_OF_INCOME);
     }
 }

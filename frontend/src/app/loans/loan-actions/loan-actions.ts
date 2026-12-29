@@ -1,9 +1,9 @@
+import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import {
   NonNullableFormBuilder,
   ReactiveFormsModule,
-  ValidatorFn,
   Validators,
 } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -14,12 +14,13 @@ import { MatInputModule } from '@angular/material/input';
 import { Observable, finalize } from 'rxjs';
 import { AuthService } from '../../auth/auth-service';
 import { LoanDocuments } from '../loan-documents/loan-documents';
-import { CreditProfile, Loan, LoanService, LoanTerms, errorMessage } from '../loan-service';
+import { Loan, LoanService, LoanTerms, errorMessage } from '../loan-service';
 import { PayoutForm } from '../payout-form/payout-form';
 
 /** For staff: the action for the loan's current step (documents, scoring, decision, payout). */
 @Component({
   imports: [
+    DecimalPipe,
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
@@ -75,13 +76,6 @@ export class LoanActions {
     () => !this.loan().loanType || !!this.documents()?.complete(),
   );
 
-  protected readonly scoreForm = this.fb.group({
-    monthlyIncome: this.amount([Validators.required, Validators.min(1)]),
-    monthlyDebt: this.amount([Validators.required, Validators.min(0)]),
-    yearsEmployed: this.amount([Validators.required, Validators.min(0)]),
-    missedPayments: this.amount([Validators.required, Validators.min(0)]),
-  });
-
   protected readonly rejectForm = this.fb.group({
     reason: ['', [Validators.required, Validators.pattern(/\S/)]],
   });
@@ -91,13 +85,9 @@ export class LoanActions {
   }
 
   protected score(): void {
-    if (this.scoreForm.invalid) {
-      this.scoreForm.markAllAsTouched();
-      return;
-    }
-    const profile = this.scoreForm.getRawValue() as CreditProfile;
+    // No figures are sent: the backend scores with the ones the customer gave
     // The answer only has the score, so it is added to the loan we already have
-    this.run(this.loans.score(this.loan().id, profile), ({ status, score, risk }) =>
+    this.run(this.loans.score(this.loan().id), ({ status, score, risk }) =>
       this.changed.emit({ ...this.loan(), status, score, risk }),
     );
   }
@@ -126,9 +116,5 @@ export class LoanActions {
       next: done,
       error: (e: HttpErrorResponse) => this.error.set(errorMessage(e)),
     });
-  }
-
-  private amount(validators: ValidatorFn[]) {
-    return this.fb.control<number | null>(null, validators);
   }
 }

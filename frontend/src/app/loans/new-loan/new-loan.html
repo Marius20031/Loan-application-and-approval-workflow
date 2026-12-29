@@ -62,6 +62,35 @@
           <mat-error>Enter an amount greater than 0.</mat-error>
         </mat-form-field>
 
+        <h2 class="section">Your finances</h2>
+        <p class="hint">The officer checks these figures against your documents.</p>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Monthly income</mat-label>
+          <input matInput type="number" min="1" formControlName="monthlyIncome" />
+          <mat-error>Enter an income greater than 0.</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Monthly debt</mat-label>
+          <input matInput type="number" min="0" formControlName="monthlyDebt" />
+          <mat-hint>What you already pay each month on other loans.</mat-hint>
+          <mat-error>Enter 0 or more.</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Years employed</mat-label>
+          <input matInput type="number" min="0" formControlName="yearsEmployed" />
+          <mat-error>Enter 0 or more.</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Missed payments</mat-label>
+          <input matInput type="number" min="0" formControlName="missedPayments" />
+          <mat-hint>How many loan payments you missed in the past.</mat-hint>
+          <mat-error>Enter 0 or more.</mat-error>
+        </mat-form-field>
+
         @if (error(); as message) {
           <p class="error" role="alert">
             <mat-icon>error</mat-icon>

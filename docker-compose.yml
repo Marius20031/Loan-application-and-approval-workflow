@@ -17,5 +17,17 @@ services:
       timeout: 5s
       retries: 5
 
+  # Azure Blob Storage on this computer: the files of the documents
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite
+    container_name: loan-azurite
+    restart: unless-stopped
+    command: azurite-blob --blobHost 0.0.0.0 --location /data --skipApiVersionCheck
+    ports:
+      - "10000:10000"
+    volumes:
+      - azurite_data:/data
+
 volumes:
   postgres_data:
+  azurite_data:
