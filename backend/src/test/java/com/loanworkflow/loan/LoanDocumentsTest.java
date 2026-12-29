@@ -8,10 +8,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 
+import com.loanworkflow.document.DocumentController;
+import com.loanworkflow.document.DocumentTestConfig;
 import com.loanworkflow.security.SecurityConfig;
 
-@WebMvcTest(LoanController.class)
-@Import({InMemoryLoanRepository.class, ApiExceptionHandler.class, SecurityConfig.class})
+@WebMvcTest({LoanController.class, DocumentController.class})
+@Import({InMemoryLoanRepository.class, ApiExceptionHandler.class, SecurityConfig.class, DocumentTestConfig.class})
 class LoanDocumentsTest extends LoanApiTestBase {
 
     @Test
@@ -41,7 +43,7 @@ class LoanDocumentsTest extends LoanApiTestBase {
         String loan = createLoan("5000");
         postEmpty(loan + "/documents");
 
-        postEmpty(loan + "/documents")
+        rawPostEmpty(loan + "/documents")
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").exists());
     }

@@ -18,11 +18,13 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import com.loanworkflow.loan.ApiExceptionHandler;
 import com.loanworkflow.loan.InMemoryLoanRepository;
+import com.loanworkflow.document.DocumentController;
+import com.loanworkflow.document.DocumentTestConfig;
 import com.loanworkflow.loan.LoanController;
 
 /** The role table of docs/api-contract.md, one case per cell, plus the rules about whose loan it is. */
-@WebMvcTest(LoanController.class)
-@Import({InMemoryLoanRepository.class, ApiExceptionHandler.class, SecurityConfig.class})
+@WebMvcTest({LoanController.class, DocumentController.class})
+@Import({InMemoryLoanRepository.class, ApiExceptionHandler.class, SecurityConfig.class, DocumentTestConfig.class})
 class SecurityRulesTest {
 
     private static final String PROFILE =
@@ -51,6 +53,7 @@ class SecurityRulesTest {
 
     private String scoredLoan(String applicantName, String amount) throws Exception {
         String loan = newLoanBy(applicantName, amount);
+        com.loanworkflow.document.DocumentsFixture.acceptAll(mvc, loan);
         mvc.perform(post(loan + "/documents").with(officer()));
         mvc.perform(post(loan + "/score").with(officer()).contentType(MediaType.APPLICATION_JSON).content(PROFILE));
         return loan;
@@ -63,7 +66,9 @@ class SecurityRulesTest {
             "POST, /loans", "GET, /loans", "GET, /loans/abc", "GET, /loans/abc/history",
             "GET, /loans/abc/schedule", "POST, /loans/abc/documents", "POST, /loans/abc/score",
             "POST, /loans/abc/approve", "POST, /loans/abc/reject", "POST, /loans/abc/disburse",
-            "GET, /loans/abc/payments", "POST, /loans/abc/payments",
+            "GET, /loans/abc/payments", "POST, /loans/abc/payments", "GET, /loans/abc/files",
+            "POST, /loans/abc/files", "GET, /loans/abc/files/f1", "POST, /loans/abc/files/f1/accept",
+            "POST, /loans/abc/files/f1/reject",
             "GET, /me", "POST, /logout"})
     void everyEndpointExceptLoginNeedsASession(String method, String path) throws Exception {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request(

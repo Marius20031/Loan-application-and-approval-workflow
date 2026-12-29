@@ -13,10 +13,12 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 
+import com.loanworkflow.document.DocumentController;
+import com.loanworkflow.document.DocumentTestConfig;
 import com.loanworkflow.security.SecurityConfig;
 
-@WebMvcTest(LoanController.class)
-@Import({InMemoryLoanRepository.class, ApiExceptionHandler.class, SecurityConfig.class})
+@WebMvcTest({LoanController.class, DocumentController.class})
+@Import({InMemoryLoanRepository.class, ApiExceptionHandler.class, SecurityConfig.class, DocumentTestConfig.class})
 class LoanPaymentsApiTest extends LoanApiTestBase {
 
     private String paidOutLoan() throws Exception {

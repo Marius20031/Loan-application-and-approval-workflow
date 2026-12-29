@@ -69,7 +69,16 @@ abstract class LoanApiTestBase {
                 .contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
+    /** A path like /loans/abc/documents: every document of the loan is accepted first, as an officer would. */
     protected ResultActions postEmpty(String path) throws Exception {
+        if (path.endsWith("/documents") && !path.contains("does-not-exist")) {
+            com.loanworkflow.document.DocumentsFixture.acceptAll(mvc, path.substring(0, path.length() - "/documents".length()));
+        }
+        return rawPostEmpty(path);
+    }
+
+    /** Posts without preparing anything. */
+    protected ResultActions rawPostEmpty(String path) throws Exception {
         return mvc.perform(asRoleFor(post(path), path, "dan"));
     }
 
