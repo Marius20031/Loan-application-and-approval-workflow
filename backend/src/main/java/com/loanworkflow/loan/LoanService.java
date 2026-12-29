@@ -39,6 +39,7 @@ public class LoanService {
     private java.time.Instant createdAt;
     private LoanTerms terms;
     private LoanType loanType = LoanType.PERSONAL;
+    private CreditProfile profile;
     // When each payment was made. Payments are made in order, so the list is payment 1, 2, 3...
     private final List<Instant> paidAt = new ArrayList<>();
 
@@ -69,6 +70,15 @@ public class LoanService {
 
     public String id() {
         return id;
+    }
+
+    /** The financial figures of the applicant, given when the loan was made or at scoring. Null when there are none. */
+    public CreditProfile profile() {
+        return profile;
+    }
+
+    public void setProfile(CreditProfile profile) {
+        this.profile = profile;
     }
 
     public LoanType loanType() {

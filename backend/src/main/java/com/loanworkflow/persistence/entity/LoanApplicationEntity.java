@@ -70,6 +70,19 @@ public class LoanApplicationEntity {
     @Column(name = "terms_months")
     private Integer termsMonths;
 
+    // What the applicant said about their finances. They allow null: loans exist from before
+    @Column(name = "monthly_income", precision = 19, scale = 4)
+    private BigDecimal monthlyIncome;
+
+    @Column(name = "monthly_debt", precision = 19, scale = 4)
+    private BigDecimal monthlyDebt;
+
+    @Column(name = "years_employed")
+    private Integer yearsEmployed;
+
+    @Column(name = "missed_payments")
+    private Integer missedPayments;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -151,6 +164,29 @@ public class LoanApplicationEntity {
     public void addStatusChange(StatusChangeEntity change) {
         statusHistory.add(change);
         change.setLoanApplication(this);
+    }
+
+    public BigDecimal getMonthlyIncome() {
+        return monthlyIncome;
+    }
+
+    public BigDecimal getMonthlyDebt() {
+        return monthlyDebt;
+    }
+
+    public Integer getYearsEmployed() {
+        return yearsEmployed;
+    }
+
+    public Integer getMissedPayments() {
+        return missedPayments;
+    }
+
+    public void setProfile(BigDecimal income, BigDecimal debt, Integer years, Integer missed) {
+        this.monthlyIncome = income;
+        this.monthlyDebt = debt;
+        this.yearsEmployed = years;
+        this.missedPayments = missed;
     }
 
     public String getTermsMethod() {
