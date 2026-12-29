@@ -104,3 +104,15 @@ form {
   color: var(--mat-sys-on-primary-container);
   font-size: 0.85rem;
 }
+
+.section {
+  margin: 1rem 0 0;
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: var(--brand-navy);
+}
+
+.hint {
+  margin: 0 0 0.5rem;
+  color: var(--mat-sys-on-surface-variant);
+}

@@ -27,34 +27,31 @@
       }
       @case ('DOCUMENTS_CHECKED') {
         <h2>Credit scoring</h2>
-        <p class="muted">Monthly figures of the applicant. A high risk score rejects the loan.</p>
+        <p class="muted">
+          The score uses the figures the customer gave. A high risk score rejects the loan.
+        </p>
         @if (!waitingFor()) {
-          <form class="grid" [formGroup]="scoreForm" (ngSubmit)="score()" novalidate>
-            <mat-form-field appearance="outline">
-              <mat-label>Monthly income</mat-label>
-              <input matInput type="number" min="1" formControlName="monthlyIncome" />
-              <mat-error>Enter an income greater than 0.</mat-error>
-            </mat-form-field>
-            <mat-form-field appearance="outline">
-              <mat-label>Monthly debt</mat-label>
-              <input matInput type="number" min="0" formControlName="monthlyDebt" />
-              <mat-error>Enter 0 or more.</mat-error>
-            </mat-form-field>
-            <mat-form-field appearance="outline">
-              <mat-label>Years employed</mat-label>
-              <input matInput type="number" min="0" formControlName="yearsEmployed" />
-              <mat-error>Enter 0 or more.</mat-error>
-            </mat-form-field>
-            <mat-form-field appearance="outline">
-              <mat-label>Missed payments</mat-label>
-              <input matInput type="number" min="0" formControlName="missedPayments" />
-              <mat-error>Enter 0 or more.</mat-error>
-            </mat-form-field>
-            <button mat-flat-button type="submit" [disabled]="busy()">
+          @if (loan().profile; as figures) {
+            <dl class="figures">
+              <dt>Monthly income</dt>
+              <dd>{{ figures.monthlyIncome | number: '1.0-2' }}</dd>
+              <dt>Monthly debt</dt>
+              <dd>{{ figures.monthlyDebt | number: '1.0-2' }}</dd>
+              <dt>Years employed</dt>
+              <dd>{{ figures.yearsEmployed }}</dd>
+              <dt>Missed payments</dt>
+              <dd>{{ figures.missedPayments }}</dd>
+            </dl>
+            <button mat-flat-button type="button" [disabled]="busy()" (click)="score()">
               <mat-icon>insights</mat-icon>
               Calculate score
             </button>
-          </form>
+          } @else {
+            <p class="info" role="status">
+              <mat-icon>info</mat-icon>
+              This loan has no financial figures, because it was made before the customer gave them.
+            </p>
+          }
         }
       }
       @case ('SCORED') {

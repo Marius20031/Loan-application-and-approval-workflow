@@ -44,6 +44,10 @@ export class NewLoan {
     applicant: [inject(AuthService).currentUser() ?? '', Validators.required],
     loanType: this.fb.control<LoanType>('PERSONAL'),
     amount: this.fb.control<number | null>(null, [Validators.required, Validators.min(1)]),
+    monthlyIncome: this.fb.control<number | null>(null, [Validators.required, Validators.min(1)]),
+    monthlyDebt: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
+    yearsEmployed: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
+    missedPayments: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
   });
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -57,11 +61,17 @@ export class NewLoan {
       this.form.markAllAsTouched();
       return;
     }
-    const { amount, loanType } = this.form.getRawValue();
+    const { amount, loanType, monthlyIncome, monthlyDebt, yearsEmployed, missedPayments } =
+      this.form.getRawValue();
     this.saving.set(true);
     this.error.set(null);
     this.loans
-      .create(amount!, loanType)
+      .create(amount!, loanType, {
+        monthlyIncome: monthlyIncome!,
+        monthlyDebt: monthlyDebt!,
+        yearsEmployed: yearsEmployed!,
+        missedPayments: missedPayments!,
+      })
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: (loan) => this.created.set(loan),
@@ -71,6 +81,6 @@ export class NewLoan {
 
   protected startOver(): void {
     this.created.set(null);
-    this.form.controls.amount.reset();
+    this.form.reset({ applicant: this.form.controls.applicant.value, loanType: 'PERSONAL' });
   }
 }
