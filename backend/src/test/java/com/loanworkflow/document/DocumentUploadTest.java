@@ -200,7 +200,9 @@ class DocumentUploadTest extends AbstractMvcTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("Proof of income (missing)")));
 
-        DocumentsFixture.acceptAll(mvc, loan);
+        // the identity card is accepted already: only the proof of income is left
+        String income = fileId(upload(loan, "PROOF_OF_INCOME", "p.pdf", DocumentsFixture.PDF), "PROOF_OF_INCOME");
+        accept(loan, income, "{}").andExpect(status().isOk());
         mvc.perform(post(loan + "/documents").with(officer()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("DOCUMENTS_CHECKED"));
     }

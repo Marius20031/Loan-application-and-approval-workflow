@@ -8,6 +8,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.loanworkflow.approval.ApprovalException;
 import com.loanworkflow.document.IncompleteDocumentsException;
@@ -21,6 +22,12 @@ public class ApiExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> badRequest(IllegalArgumentException e) {
         return error(HttpStatus.BAD_REQUEST, e);
+    }
+
+    // Not found and similar answers keep their status and send their text as {"error": "..."}
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, String>> withStatus(ResponseStatusException e) {
+        return ResponseEntity.status(e.getStatusCode()).body(Map.of("error", String.valueOf(e.getReason())));
     }
 
     // The body is missing or is not what the endpoint expects, for example 1.5 where a whole number is needed
